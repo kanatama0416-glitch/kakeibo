@@ -2500,9 +2500,10 @@
 
   // ---------- オフライン対応（端末保存・送信待ち・自動送信） ----------
   // 端末の保存領域。本番とテスト環境で保存場所を分ける。使えない端末では null（保存せずに動く）。
-  var offlineStore = window.KakeiboOffline.createStore(safeLocalStorage(), window.KAKEIBO_TEST_MODE ? "test" : "prod");
+  var offlineStore = window.KakeiboOffline.createStore(safeLocalStorage(), window.KAKEIBO_TEST_MODE ? "test" : (window.KAKEIBO_PERSONAL_MODE ? "personal" : "prod"));
 
   function safeLocalStorage() {
+    if (window.KAKEIBO_PERSONAL_MODE === true) return null;
     try {
       return window.localStorage;
     } catch (error) {
