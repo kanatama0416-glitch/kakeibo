@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "20261129-PERSONAL1";
+  var VERSION = "20261129-PERSONAL2";
 
   // 画面に依存しない計算・判定（単体テストあり）。app.js より先に読み込む。
   var LOGIC_SCRIPTS = ["./lib/core.js", "./lib/settlement.js", "./lib/split.js", "./lib/card-import.js", "./lib/category-view.js", "./lib/offline.js", "./lib/recurring.js", "./lib/move-expense.js"].map(function (src) {
