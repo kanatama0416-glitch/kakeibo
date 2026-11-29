@@ -28,6 +28,11 @@
   var logoutButton = document.getElementById("logoutButton");
   var message = document.getElementById("authMessage");
 
+  var personalMode = window.KAKEIBO_PERSONAL_MODE === true;
+  var personalPanel = document.getElementById("personalPinPanel");
+  var personalForm = document.getElementById("personalPinForm");
+  var personalInput = document.getElementById("personalPinInput");
+  var personalButton = document.getElementById("personalPinButton");
   var appStarted = false;
   var recoveryMode = /(?:[?#&])type=recovery(?:[&#]|$)/.test(window.location.hash + window.location.search);
 
@@ -40,9 +45,11 @@
     loginPanel.classList.toggle("hidden", panel !== "login");
     setupPanel.classList.toggle("hidden", panel !== "setup");
     recoveryPanel.classList.toggle("hidden", panel !== "recovery");
+    if (personalPanel) personalPanel.classList.toggle("hidden", panel !== "personal");
   }
 
   function showLogin(text, type) {
+    if (personalMode) window.kakeiboDb.clearPersonalUnlock();
     appShell.classList.add("hidden");
     authGate.classList.remove("hidden");
     setPanel("login");
@@ -80,6 +87,14 @@
       return;
     }
 
+    if (personalMode && !window.kakeiboDb.hasPersonalUnlock()) {
+      appShell.classList.add("hidden");
+      authGate.classList.remove("hidden");
+      setPanel("personal");
+      setMessage("本人のアカウントと暗証番号が必要です。");
+      return;
+    }
+
     setMessage("");
 
     var allowed;
@@ -92,6 +107,14 @@
         return;
       }
       throw error;
+    }
+    if (!allowed && personalMode) {
+      window.kakeiboDb.clearPersonalUnlock();
+      appShell.classList.add("hidden");
+      authGate.classList.remove("hidden");
+      setPanel("personal");
+      setMessage("ロックを解除できませんでした。本人のアカウントで開いてください。");
+      return;
     }
     if (!allowed) {
       await window.kakeiboDb.signOut();
@@ -128,6 +151,37 @@
       setMessage("メールアドレスまたはパスワードが違います。");
     }
   });
+
+  if (personalMode && personalForm) {
+    personalForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (personalButton.disabled) return;
+      personalButton.disabled = true;
+      var pin = personalInput.value;
+      personalInput.value = "";
+      try {
+        if (!(await window.kakeiboDb.unlockPersonal(pin))) {
+          setMessage("暗証番号またはアカウントが違います。連続で間違えた場合は時間をおいてください。");
+          return;
+        }
+        await showApp();
+      } catch (error) {
+        window.kakeiboDb.clearPersonalUnlock();
+        appStarted = false;
+        window.KakeiboApp.reset();
+        appShell.classList.add("hidden");
+        authGate.classList.remove("hidden");
+        setPanel("personal");
+        setMessage("個人用家計簿を開けませんでした。通信状況を確認してください。");
+      } finally {
+        personalButton.disabled = false;
+      }
+    });
+    document.getElementById("personalLedgerLink").addEventListener("click", function (event) {
+      event.preventDefault();
+      window.kakeiboDb.lockPersonal().catch(function () {}).finally(function () { window.location.replace("./"); });
+    });
+  }
 
   setupButton.addEventListener("click", showSetup);
 
@@ -253,7 +307,7 @@
   // オフライン起動できるか：通信できない失敗で、この端末に前回の家計データが残っているとき。
   // （ログアウトすると端末のデータは消えるので、ログインしたことのある端末でだけ開ける）
   function canStartOffline(error) {
-    return window.KakeiboOffline.isNetworkError(error, navigator.onLine) &&
+    return !personalMode && window.KakeiboOffline.isNetworkError(error, navigator.onLine) &&
       window.KakeiboApp.hasOfflineSnapshot();
   }
 
@@ -286,7 +340,7 @@
 
       if (session) {
         await showApp();
-      } else if (navigator.onLine === false && window.KakeiboApp.hasOfflineSnapshot()) {
+      } else if (!personalMode && navigator.onLine === false && window.KakeiboApp.hasOfflineSnapshot()) {
         // 期限切れのログイン情報をオフラインで更新できなかったとき。通信が戻れば自動で更新される。
         await showAppOffline();
       } else {
@@ -316,10 +370,10 @@
     }
 
     if (session && !recoveryMode && (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED")) {
-      showApp().catch(function (error) {
+      setTimeout(function () { showApp().catch(function (error) {
         console.error(error);
         showLogin("家計データを読み込めませんでした。");
-      });
+      }); }, 0);
     }
   });
 
