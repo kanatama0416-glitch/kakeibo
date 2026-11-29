@@ -3118,7 +3118,7 @@
 
     renderHomeCategoryChart(summary);
     renderAnalysisChart();
-    if (personalMode && window.KakeiboPersonalFinance) window.KakeiboPersonalFinance.setTransactions(state.data.transactions);
+    if (personalMode && window.KakeiboPersonalFinance) window.KakeiboPersonalFinance.setTransactions(state.data.transactions, state.currentMonth);
 
     var carryoverNet = Number(summary.carryInLiving || 0) - Number(summary.livingCarryOut || 0);
     var livingBreakdownDirection = summary.sharedDiff === 0
