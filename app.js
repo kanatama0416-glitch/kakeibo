@@ -2346,12 +2346,21 @@
     });
     heading.textContent = category ? category + "の明細" : "費目の明細";
     summary.textContent = result.count + "件 ・ " + yen(result.total);
-    list.innerHTML = result.months.map(function (group) {
-      return '<section class="ledger-category-month">' +
-        '<div class="ledger-category-month-head"><h4>' + escapeHtml(fullMonthLabel(group.month)) + '</h4>' +
-        '<span>' + group.count + '件 ・ <strong>' + yen(group.total) + '</strong></span></div>' +
-        '<div class="transaction-list">' + group.transactions.map(ledgerTxRow).join("") + '</div>' +
-        '</section>';
+    var items = [];
+    result.months.forEach(function (group) {
+      group.transactions.forEach(function (tx) { items.push(tx); });
+    });
+    list.innerHTML = items.map(function (tx) {
+      var fixed = api.personalCostType(tx) === "fixed";
+      var date = String(tx.date || "").replace(/-/g, "/");
+      var payment = String(tx.memo || "").match(/(?:[1-9０-９][0-9０-９]*回払い|一括払い|分割払い|リボ払い|ボーナス払い)/);
+      return '<button type="button" class="personal-analysis-tx" ' + txRowTarget(tx) + '>' +
+        '<span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' +
+        (fixed ? "固定費" : "固定費以外") + '</span>' +
+        '<span class="personal-analysis-tx-main"><strong class="personal-analysis-merchant">' + escapeHtml(tx.merchant_name || "利用先不明") +
+        '</strong><strong class="personal-analysis-amount">' + yen(tx.amount) + '</strong></span>' +
+        '<span class="personal-analysis-tx-meta"><span>' + escapeHtml(date + (payment ? "　" + payment[0] : "")) +
+        '</span><span class="personal-analysis-edit">編集 ›</span></span></button>';
     }).join("");
     document.getElementById("personalAnalysisDetailsEmpty").classList.toggle("hidden", result.count > 0);
     list.querySelectorAll("[data-edit-tx]").forEach(function (button) {
