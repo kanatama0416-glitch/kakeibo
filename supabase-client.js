@@ -4,6 +4,18 @@
     throw new Error("Supabase configuration is missing.");
   }
 
+  var personal = window.KAKEIBO_PERSONAL_MODE === true;
+  var personalToken = null;
+  function personalFetch(input, init) {
+    var url = new URL(typeof input === "string" || input instanceof URL ? input : input.url);
+    if (personalToken && url.origin === new URL(config.supabaseUrl).origin && url.pathname.indexOf("/rest/v1/") === 0) {
+      var headers = new Headers((init && init.headers) || (input instanceof Request ? input.headers : undefined));
+      headers.set("x-kakeibo-personal-token", personalToken);
+      return window.fetch(input, Object.assign({}, init, { headers:headers, cache:"no-store" }));
+    }
+    return window.fetch(input, init);
+  }
+
   var client = window.supabase.createClient(
     config.supabaseUrl,
     config.supabaseAnonKey,
@@ -12,9 +24,27 @@
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
-      }
+      },
+      global: personal ? { fetch: personalFetch } : {}
     }
   );
+
+  function ledgerTable(name) { return client.from(personal ? "personal_" + name : name); }
+  function ledgerRpc(name, args) { return client.rpc(personal ? name.replace(/^kakeibo_/, "personal_") : name, args); }
+  function ledgerColumns(columns) { return personal ? columns.replace(/categories\(/g, "categories:personal_categories(") : columns; }
+  async function unlockPersonal(pin) {
+    if (!personal) throw new Error("PERSONAL_MODE_REQUIRED");
+    var result = await client.rpc("personal_unlock", { pin:pin });
+    if (result.error) throw result.error;
+    personalToken = typeof result.data === "string" ? result.data : null;
+    return !!personalToken;
+  }
+  function hasPersonalUnlock() { return !!personalToken; }
+  function clearPersonalUnlock() { personalToken = null; }
+  async function lockPersonal() {
+    if (!personalToken) return;
+    try { await client.rpc("personal_lock"); } finally { clearPersonalUnlock(); }
+  }
 
   function categoryName(row) {
     return row && row.categories ? row.categories.name : null;
@@ -64,6 +94,7 @@
   }
 
   async function signOut() {
+    if (personal) { try { await lockPersonal(); } catch (error) { clearPersonalUnlock(); } }
     var result = await client.auth.signOut();
     if (result.error) throw result.error;
   }
@@ -75,7 +106,7 @@
   }
 
   async function checkAccess() {
-    var result = await client.from("app_settings").select("id").eq("id", 1).limit(1);
+    var result = await ledgerTable("app_settings").select("id").eq("id", 1).limit(1);
     if (result.error) throw result.error;
     return (result.data || []).length > 0;
   }
@@ -86,8 +117,8 @@
     var all = [];
 
     while (true) {
-      var result = await client.from("transactions")
-        .select("id,transaction_date,settlement_month,merchant_name,merchant_raw,amount,scope,payer,me_share_amount,status,source,memo,is_demo,card_provider,card_label,card_id,import_batch_id,recurring_expense_id,created_at,categories(name)")
+      var result = await ledgerTable("transactions")
+        .select(ledgerColumns("id,transaction_date,settlement_month,merchant_name,merchant_raw,amount,scope,payer,me_share_amount,status,source,memo,is_demo,card_provider,card_label,card_id,import_batch_id,recurring_expense_id,created_at,categories(name)"))
         .eq("is_demo", false)
         .order("transaction_date", { ascending:false })
         .order("id", { ascending:false })
@@ -106,42 +137,42 @@
     if (!session) throw new Error("Not authenticated");
 
     var results = await Promise.all([
-      client.from("categories").select("id,name,icon").order("id"),
-      client.from("merchant_rules").select("id,merchant_name,scope,mode,is_demo,categories(name)").order("id"),
+      ledgerTable("categories").select("id,name,icon").order("id"),
+      ledgerTable("merchant_rules").select(ledgerColumns("id,merchant_name,scope,mode,is_demo,categories(name)")).order("id"),
       fetchAllTransactions(),
-      client.from("repayment_plans")
+      ledgerTable("repayment_plans")
         .select("id,title,original_amount,remaining_amount,monthly_amount,lender,borrower,is_demo")
         .eq("is_demo", false)
         .order("id")
         .limit(1),
-      client.from("initial_expenses")
+      ledgerTable("initial_expenses")
         .select("id,expense_date,item_name,amount,payer,memo,created_at")
         .order("expense_date", { ascending:false })
         .order("id", { ascending:false }),
-      client.from("monthly_carryovers")
+      ledgerTable("monthly_carryovers")
         .select("id,from_month,to_month,category,amount,updated_at")
         .order("from_month", { ascending:true }),
-      client.from("app_settings")
+      ledgerTable("app_settings")
         .select("id,me_share_percent,updated_at")
         .eq("id", 1)
         .limit(1),
-      client.from("monthly_settlements")
+      ledgerTable("monthly_settlements")
         .select("id,settlement_month,amount,paid_at,created_at,updated_at")
         .order("settlement_month", { ascending:true }),
-      client.from("monthly_repayment_amounts")
+      ledgerTable("monthly_repayment_amounts")
         .select("id,repayment_plan_id,repayment_month,amount,updated_at")
         .order("repayment_month", { ascending:true }),
-      client.from("repayments")
+      ledgerTable("repayments")
         .select("id,repayment_plan_id,repayment_date,repayment_month,amount,is_demo,created_at")
         .eq("is_demo", false)
         .order("repayment_month", { ascending:true }),
-      client.from("cards")
+      ledgerTable("cards")
         .select("id,owner,provider,name,last4,created_at")
         .order("created_at", { ascending:false }),
-      client.from("import_batches")
+      ledgerTable("import_batches")
         .select("id,uploader_user_id,uploader_email,uploaded_at,target_month,card_id,file_name,source_format,read_count,imported_count,duplicate_count,error_count,total_amount,created_at")
         .order("uploaded_at", { ascending:false }),
-      client.from("recurring_expenses")
+      ledgerTable("recurring_expenses")
         .select(RECURRING_COLUMNS)
         .order("day_of_month", { ascending:true })
         .order("id", { ascending:true })
@@ -154,7 +185,7 @@
     // メンバー表（表示名とメールの対応）。未設定・取得失敗でもアプリは既定の名前で動かす。
     var members = [];
     try {
-      var memberResult = await client.rpc("kakeibo_members");
+      var memberResult = await ledgerRpc("kakeibo_members");
       if (!memberResult.error) members = memberResult.data || [];
     } catch (error) {
       console.warn(error);
@@ -255,7 +286,7 @@
   }
 
   // ---------- 毎月の固定費 ----------
-  var RECURRING_COLUMNS = "id,name,amount,day_of_month,scope,payer,me_share_amount,memo,start_month,last_generated_month,active,created_at,updated_at,categories(name)";
+  var RECURRING_COLUMNS = ledgerColumns("id,name,amount,day_of_month,scope,payer,me_share_amount,memo,start_month,last_generated_month,active,created_at,updated_at,categories(name)");
 
   function mapRecurringExpense(r) {
     return {
@@ -283,7 +314,7 @@
 
     var categoryId = null;
     if (input.category_name) {
-      var categoryResult = await client.from("categories")
+      var categoryResult = await ledgerTable("categories")
         .select("id").eq("name", input.category_name).limit(1);
       if (categoryResult.error) throw categoryResult.error;
       categoryId = categoryResult.data[0] ? categoryResult.data[0].id : null;
@@ -302,8 +333,8 @@
     };
 
     var result = input.id
-      ? await client.from("recurring_expenses").update(payload).eq("id", Number(input.id)).select(RECURRING_COLUMNS).single()
-      : await client.from("recurring_expenses")
+      ? await ledgerTable("recurring_expenses").update(payload).eq("id", Number(input.id)).select(RECURRING_COLUMNS).single()
+      : await ledgerTable("recurring_expenses")
           .insert(Object.assign({ start_month:input.start_month + "-01" }, payload))
           .select(RECURRING_COLUMNS).single();
     if (result.error) throw result.error;
@@ -312,13 +343,13 @@
 
   // 固定費を消す。これまでに入れた支出は明細に残る（元の固定費との対応だけ外れる）。
   async function deleteRecurringExpense(id) {
-    var result = await client.from("recurring_expenses").delete().eq("id", Number(id));
+    var result = await ledgerTable("recurring_expenses").delete().eq("id", Number(id));
     if (result.error) throw result.error;
   }
 
   // 開始月〜今月のまだ入れていない月の支出を入れる。入れた件数を返す。
   async function generateRecurringExpenses() {
-    var result = await client.rpc("kakeibo_generate_recurring_expenses");
+    var result = await ledgerRpc("kakeibo_generate_recurring_expenses");
     if (result.error) throw result.error;
     return Number(result.data || 0);
   }
@@ -332,7 +363,7 @@
   async function upsertMerchantRuleForTransaction(merchantName, categoryId, scope) {
     // 立替は店舗ルールにしない（merchant_rules の scope は shared / mine / partner のみ）。
     if (scope === "advance") return;
-    var rulesResult = await client.from("merchant_rules")
+    var rulesResult = await ledgerTable("merchant_rules")
       .select("id,merchant_name")
       .eq("is_demo", false);
     if (rulesResult.error) throw rulesResult.error;
@@ -351,8 +382,8 @@
     };
 
     var result = existing
-      ? await client.from("merchant_rules").update(payload).eq("id", existing.id)
-      : await client.from("merchant_rules").insert(payload);
+      ? await ledgerTable("merchant_rules").update(payload).eq("id", existing.id)
+      : await ledgerTable("merchant_rules").insert(payload);
     if (result.error) throw result.error;
   }
 
@@ -365,7 +396,7 @@
   }
 
   async function updateTransaction(id, tx, rememberMerchant) {
-    var categoryResult = await client.from("categories")
+    var categoryResult = await ledgerTable("categories")
       .select("id")
       .eq("name", tx.category_name)
       .limit(1);
@@ -379,7 +410,7 @@
       throw new Error("金額は0円以外で指定してください。");
     }
 
-    var updateResult = await client.from("transactions")
+    var updateResult = await ledgerTable("transactions")
       .update({
         transaction_date:tx.date,
         merchant_name:String(tx.merchant_name || "").trim(),
@@ -405,7 +436,7 @@
   }
 
   async function deleteTransaction(id) {
-    var result = await client.from("transactions")
+    var result = await ledgerTable("transactions")
       .delete()
       .eq("id", id)
       .eq("is_demo", false);
@@ -417,7 +448,7 @@
   // 支出の手入力。clientRequestId（端末で発行した送信ID）を付けると、同じ送信IDでの再送は
   // 新しく登録せずに登録済みの1件を返す（オフライン追加の再送・応答が届かなかった場合の二重登録防止）。
   async function addManualTransaction(tx, rememberMerchant, clientRequestId) {
-    var categoryResult = await client.from("categories")
+    var categoryResult = await ledgerTable("categories")
       .select("id").eq("name", tx.category_name).limit(1);
     if (categoryResult.error) throw categoryResult.error;
     var categoryId = categoryResult.data[0] ? categoryResult.data[0].id : null;
@@ -427,7 +458,7 @@
       throw new Error("金額は0円以外で指定してください。");
     }
 
-    var result = await client.from("transactions").insert({
+    var result = await ledgerTable("transactions").insert({
       transaction_date:tx.date,
       merchant_name:tx.merchant_name,
       amount:Math.round(amount),
@@ -443,7 +474,7 @@
     }).select(MANUAL_TX_COLUMNS).single();
 
     if (result.error && clientRequestId && isDuplicateRequest(result.error)) {
-      result = await client.from("transactions")
+      result = await ledgerTable("transactions")
         .select(MANUAL_TX_COLUMNS)
         .eq("client_request_id", clientRequestId)
         .single();
@@ -475,7 +506,7 @@
     if (last4 && !/^\d{4}$/.test(last4)) throw new Error("カード番号下4桁は4桁の数字で入力してください。");
 
     function baseLookup() {
-      var query = client.from("cards")
+      var query = ledgerTable("cards")
         .select("id,owner,provider,name,last4,created_at")
         .eq("owner", owner)
         .eq("provider", provider)
@@ -487,7 +518,7 @@
     if (existing.error) throw existing.error;
     if ((existing.data || [])[0]) return existing.data[0];
 
-    var inserted = await client.from("cards")
+    var inserted = await ledgerTable("cards")
       .insert({ owner:owner, provider:provider, name:name, last4:last4 })
       .select("id,owner,provider,name,last4,created_at")
       .single();
@@ -504,7 +535,7 @@
   async function importCsvTransactions(rows, batchMeta) {
     if (!rows || !rows.length) return { transactions:[], batch:null };
 
-    var categoryResult = await client.from("categories").select("id,name");
+    var categoryResult = await ledgerTable("categories").select("id,name");
     if (categoryResult.error) throw categoryResult.error;
     var categoryIds = {};
     (categoryResult.data || []).forEach(function (category) {
@@ -515,7 +546,7 @@
     var targetMonth = String((batchMeta && batchMeta.target_month) || "").slice(0, 7);
     if (!/^\d{4}-\d{2}$/.test(targetMonth)) throw new Error("対象月を選んでください。");
 
-    var batchInsert = await client.from("import_batches")
+    var batchInsert = await ledgerTable("import_batches")
       .insert({
         target_month:targetMonth + "-01",
         card_id:card.id,
@@ -557,15 +588,15 @@
     });
 
     if (!payload.length) {
-      await client.from("import_batches").delete().eq("id", batch.id);
+      await ledgerTable("import_batches").delete().eq("id", batch.id);
       return { transactions:[], batch:null };
     }
 
-    var result = await client.from("transactions")
+    var result = await ledgerTable("transactions")
       .insert(payload)
       .select("id,transaction_date,merchant_name,amount,scope,payer,status,source,memo,card_provider,card_label,card_id,import_batch_id,created_at");
     if (result.error) {
-      await client.from("import_batches").delete().eq("id", batch.id);
+      await ledgerTable("import_batches").delete().eq("id", batch.id);
       throw result.error;
     }
 
@@ -574,7 +605,7 @@
   }
 
   async function addInitialExpense(expense) {
-    var result = await client.from("initial_expenses")
+    var result = await ledgerTable("initial_expenses")
       .insert({
         expense_date: expense.date,
         item_name: expense.item_name,
@@ -589,7 +620,7 @@
   }
 
   async function updateInitialExpense(id, expense) {
-    var result = await client.from("initial_expenses")
+    var result = await ledgerTable("initial_expenses")
       .update({
         expense_date: expense.date,
         item_name: expense.item_name,
@@ -605,7 +636,7 @@
   }
 
   async function deleteInitialExpense(id) {
-    var result = await client.from("initial_expenses")
+    var result = await ledgerTable("initial_expenses")
       .delete()
       .eq("id", id);
     if (result.error) throw result.error;
@@ -631,7 +662,7 @@
       updated_at: new Date().toISOString()
     };
 
-    var result = await client.from("monthly_carryovers")
+    var result = await ledgerTable("monthly_carryovers")
       .upsert(row, { onConflict: "from_month,category" })
       .select("id,from_month,to_month,category,amount,updated_at")
       .single();
@@ -640,7 +671,7 @@
   }
 
   async function deleteCarryover(category, fromMonth) {
-    var result = await client.from("monthly_carryovers")
+    var result = await ledgerTable("monthly_carryovers")
       .delete()
       .eq("from_month", fromMonth + "-01")
       .eq("category", category);
@@ -653,7 +684,7 @@
       throw new Error("負担割合は0〜100の整数で指定してください。");
     }
 
-    var result = await client.from("app_settings")
+    var result = await ledgerTable("app_settings")
       .upsert({
         id:1,
         me_share_percent:percent,
@@ -670,7 +701,7 @@
     var iconValue = String(icon || "").trim() || null;
     if (!value) throw new Error("費目名を入力してください。");
 
-    var result = await client.from("categories")
+    var result = await ledgerTable("categories")
       .insert({ name:value, icon:iconValue, is_demo:false })
       .select("id,name,icon")
       .single();
@@ -683,7 +714,7 @@
     var iconValue = String(icon || "").trim() || null;
     if (!value) throw new Error("費目名を入力してください。");
 
-    var result = await client.from("categories")
+    var result = await ledgerTable("categories")
       .update({ name:value, icon:iconValue })
       .eq("id", Number(id))
       .select("id,name,icon")
@@ -693,7 +724,7 @@
   }
 
   async function deleteCategory(id) {
-    var result = await client.from("categories")
+    var result = await ledgerTable("categories")
       .delete()
       .eq("id", Number(id));
     if (result.error) throw result.error;
@@ -702,7 +733,7 @@
   async function saveMerchantRule(rule) {
     var categoryId = null;
     if (rule.mode === "auto") {
-      var categoryResult = await client.from("categories")
+      var categoryResult = await ledgerTable("categories")
         .select("id")
         .eq("name", rule.category_name)
         .limit(1);
@@ -720,7 +751,7 @@
     };
     if (!payload.merchant_name) throw new Error("店舗名を入力してください。");
 
-    var rulesResult = await client.from("merchant_rules")
+    var rulesResult = await ledgerTable("merchant_rules")
       .select("id,merchant_name")
       .eq("is_demo", false);
     if (rulesResult.error) throw rulesResult.error;
@@ -733,11 +764,11 @@
 
     var targetId = rule.id || (duplicate && duplicate.id) || null;
     var query = targetId
-      ? client.from("merchant_rules").update(payload).eq("id", Number(targetId))
-      : client.from("merchant_rules").insert(payload);
+      ? ledgerTable("merchant_rules").update(payload).eq("id", Number(targetId))
+      : ledgerTable("merchant_rules").insert(payload);
 
     var result = await query
-      .select("id,merchant_name,scope,mode,is_demo,categories(name)")
+      .select(ledgerColumns("id,merchant_name,scope,mode,is_demo,categories(name)"))
       .single();
     if (result.error) throw result.error;
 
@@ -751,7 +782,7 @@
   }
 
   async function deleteMerchantRule(id) {
-    var result = await client.from("merchant_rules")
+    var result = await ledgerTable("merchant_rules")
       .delete()
       .eq("id", Number(id));
     if (result.error) throw result.error;
@@ -763,7 +794,7 @@
       throw new Error("返済額は0円以上で指定してください。");
     }
 
-    var result = await client.from("monthly_repayment_amounts")
+    var result = await ledgerTable("monthly_repayment_amounts")
       .upsert({
         repayment_plan_id:Number(planId),
         repayment_month:repaymentMonth + "-01",
@@ -781,7 +812,7 @@
     var last4 = String((fields && fields.last4) || "").trim();
     if (!name) throw new Error("CARD_NAME_REQUIRED");
     if (last4 && !/^\d{4}$/.test(last4)) throw new Error("CARD_LAST4_INVALID");
-    var result = await client.from("cards")
+    var result = await ledgerTable("cards")
       .update({ name:name, last4:last4 || null })
       .eq("id", id)
       .select("id,owner,provider,name,last4,created_at")
@@ -791,12 +822,12 @@
   }
 
   async function deleteCard(id) {
-    var result = await client.from("cards").delete().eq("id", id);
+    var result = await ledgerTable("cards").delete().eq("id", id);
     if (result.error) throw result.error;
   }
 
   async function markSettlementPaid(settlementMonth, amount, planId, repaymentAmount) {
-    var result = await client.rpc("kakeibo_mark_settlement_paid", {
+    var result = await ledgerRpc("kakeibo_mark_settlement_paid", {
       p_settlement_month:settlementMonth + "-01",
       p_settlement_amount:Math.round(Number(amount || 0)),
       p_plan_id:planId ? Number(planId) : null,
@@ -806,7 +837,7 @@
   }
 
   async function undoSettlementPaid(settlementMonth) {
-    var result = await client.rpc("kakeibo_undo_settlement_paid", {
+    var result = await ledgerRpc("kakeibo_undo_settlement_paid", {
       p_settlement_month:settlementMonth + "-01"
     });
     if (result.error) throw result.error;
@@ -818,7 +849,7 @@
     var all = [];
 
     while (true) {
-      var result = await client.from("audit_logs")
+      var result = await ledgerTable("audit_logs")
         .select("id,changed_at,actor_user_id,actor_email,action,table_name,record_id,changed_fields,before_data,after_data")
         .order("changed_at", { ascending:false })
         .range(from, from + pageSize - 1);
@@ -833,6 +864,10 @@
 
   window.kakeiboDb = {
     client: client,
+    unlockPersonal: unlockPersonal,
+    hasPersonalUnlock: hasPersonalUnlock,
+    clearPersonalUnlock: clearPersonalUnlock,
+    lockPersonal: lockPersonal,
     getSession: getSession,
     signInWithPassword: signInWithPassword,
     signUpWithPassword: signUpWithPassword,
