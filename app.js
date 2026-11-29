@@ -70,6 +70,7 @@
     analysisStartMonth: null,
     analysisEndMonth: null,
     analysisCategory: null,
+    personalCostFilter: "all",
     ledgerCategory: null,
     ledgerCategoryStart: null,
     ledgerCategoryEnd: null,
@@ -2314,12 +2315,28 @@
     empty.classList.add("hidden");
   }
 
+  function renderPersonalCostAnalysis(months) {
+    var api = window.KakeiboCategoryView;
+    var range = {fixed:0, variable:0};
+    var monthRows = months.map(function (month) {
+      var totals = api.personalCostTotals(state.data.transactions.filter(function (tx) { return monthKeyFromDate(tx.date) === month; }));
+      range.fixed += totals.fixed;
+      range.variable += totals.variable;
+      return '<div class="personal-cost-month"><span>' + escapeHtml(fullMonthLabel(month)) + '</span><strong>' + yen(totals.fixed) + '</strong><strong>' + yen(totals.variable) + '</strong></div>';
+    });
+    document.getElementById("personalAnalysisFixed").textContent = yen(range.fixed);
+    document.getElementById("personalAnalysisVariable").textContent = yen(range.variable);
+    document.getElementById("personalCostMonthly").innerHTML = monthRows.join("");
+    document.getElementById("personalCostFilter").value = state.personalCostFilter;
+  }
+
   function renderAnalysisChart() {
     syncAnalysisRangeControls();
     var months = analysisMonths();
+    if (personalMode) renderPersonalCostAnalysis(months);
     var rows = months.map(function (month) {
       var txs = state.data.transactions.filter(function (t) {
-        return monthKeyFromDate(t.date) === month;
+        return monthKeyFromDate(t.date) === month && (!personalMode || state.personalCostFilter === "all" || window.KakeiboCategoryView.personalCostType(t) === state.personalCostFilter);
       });
       return { month:month, totals:categoryTotals(txs) };
     });
@@ -2352,6 +2369,7 @@
         ? fullMonthLabel(months[0]) + "〜" + fullMonthLabel(months[months.length - 1])
         : (months[0] ? fullMonthLabel(months[0]) : "");
     document.getElementById("analysisRangeTotal").textContent = yen(rangeTotal);
+    if (personalMode) document.getElementById("analysisRangeTotal").nextElementSibling.textContent = state.personalCostFilter === "fixed" ? "表示期間の固定費合計" : state.personalCostFilter === "variable" ? "表示期間の変動費合計" : "表示期間の支出合計";
 
     var chart = document.getElementById("monthlyStackedChart");
     chart.style.minWidth = Math.max(100, months.length * 74) + "px";
@@ -2957,6 +2975,9 @@
       document.getElementById("settlementAmount").textContent = yen(personalTotal);
       document.getElementById("settlementDirection").classList.add("hidden");
       document.getElementById("settlementNote").textContent = monthPeriodLabel(state.currentMonth) + "の個人支出を利用日で集計しています。";
+      var costs = window.KakeiboCategoryView.personalCostTotals(summary.monthTransactions);
+      document.getElementById("personalHomeFixed").textContent = yen(costs.fixed);
+      document.getElementById("personalHomeVariable").textContent = yen(costs.variable);
       document.getElementById("monthlyTotalTitle").textContent = selectedMonthLabel + "分の支出";
       document.querySelector("#monthlyTotal + small").textContent = "個人支出";
     }
@@ -3456,6 +3477,7 @@
       if (personalMode && dialog && dialog.id === "breakdownDialog") {
         state.analysisStartMonth = state.currentMonth;
         state.analysisEndMonth = state.currentMonth;
+        state.personalCostFilter = "all";
         renderAnalysisChart();
         go("analysis");
         return;
@@ -3907,6 +3929,12 @@
     if (state.analysisEndMonth < state.analysisStartMonth) {
       state.analysisStartMonth = state.analysisEndMonth;
     }
+    renderAnalysisChart();
+  });
+
+  if (personalMode) document.getElementById("personalCostFilter").addEventListener("change", function (event) {
+    state.personalCostFilter = event.target.value;
+    state.analysisCategory = null;
     renderAnalysisChart();
   });
 
@@ -4556,6 +4584,7 @@
     state.analysisStartMonth = null;
     state.analysisEndMonth = null;
     state.analysisCategory = null;
+    state.personalCostFilter = "all";
     state.ledgerCategory = null;
     state.ledgerCategoryStart = null;
     state.ledgerCategoryEnd = null;
