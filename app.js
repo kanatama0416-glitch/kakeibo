@@ -2333,6 +2333,28 @@
     });
   }
 
+  // Friendly, monochrome category pictograms; custom categories fall back to a tag.
+  function personalAnalysisIcon(category) {
+    var icons = {
+      "税金・社会保険": '<path d="M3 9l9-5 9 5v2H3zM5 20h14M7 11v7m5-7v7m5-7v7M3 20v1h18v-1"/>',
+      "家賃": '<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',
+      "食費": '<path d="M3 9h18l-2 11H5zM7 9l4-6m6 6-4-6M9 13v3m6-3v3"/>',
+      "外食": '<path d="M5 3v6c0 3 4 3 4 0V3M7 3v18M15 3v18M15 3c-3 3-3 8 0 9h3V3z"/>',
+      "日用品": '<path d="M9 8V5h6M12 5V3h5M10 8h4l4 4v8H6v-8zM9 15h6"/>',
+      "交通費": '<rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 10h14M8 18l-2 3m10-3 2 3M9 14h.1m5.9 0h.1M9 6h6"/>',
+      "保険料": '<path d="M12 3l8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6zM12 8v7m-3.5-3.5h7"/>',
+      "家具・家電": '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8m-4-3v3M8 9h8"/>',
+      "趣味・娯楽": '<path d="M7 7h10a4 4 0 014 3l1 5a3 3 0 01-5 3l-3-3h-4l-3 3a3 3 0 01-5-3l1-5a4 4 0 014-3zM7 10v4m-2-2h4m6 0h.1m3-2h.1"/>',
+      "送金": '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18m-5 5h2M7 3h10"/>',
+      "通信・サブスク": '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10 5h4m-3 13h2"/>',
+      "光熱費": '<path d="M13 2L5 13h6l-1 9 9-12h-7z"/>',
+      "医療費": '<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M9 6V3h6v3m-3 4v7m-3.5-3.5h7"/>',
+      "衣服": '<path d="M8 3l4 3 4-3 6 4-3 5-3-2v11H8V10l-3 2-3-5z"/>'
+    };
+    var pictogram=Object.prototype.hasOwnProperty.call(icons,category)?icons[category]:'<path d="M3 4h9l9 9-8 8-10-10z"/><circle cx="8" cy="9" r="1"/>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+pictogram+'</svg>';
+  }
+
   function renderPersonalAnalysisDetails(months, categories, colorMap, rows) {
     var section = document.getElementById("personalAnalysisDetails");
     if (!section) return;
@@ -2369,7 +2391,7 @@
       var percent = positiveTotal ? Math.max(0,result.total)/positiveTotal*100 : 0;
       var color = colorMap[category];
       return '<details class="personal-category-accordion" data-category="' + escapeHtml(category) + '"' + (expanded ? ' open' : '') + '>' +
-        '<summary class="personal-category-summary"><span class="personal-category-dot" style="background:' + color + '"></span><strong>' + escapeHtml(category) + '</strong><span class="personal-category-percent">' + (result.total < 0 ? '—' : percent.toFixed(1) + '%') + '</span><b>' + yen(result.total) + '</b><span class="personal-category-chevron" aria-hidden="true"></span><span class="personal-category-track"><i style="width:' + percent + '%;background:' + color + '"></i></span></summary>' +
+        '<summary class="personal-category-summary" style="--category-color:' + color + '"><span class="personal-category-pictogram" aria-hidden="true">' + personalAnalysisIcon(category) + '</span><strong>' + escapeHtml(category) + '</strong><span class="personal-category-value"><b>' + yen(result.total) + '</b><span class="personal-category-percent">' + (result.total < 0 ? '—' : percent.toFixed(1) + '%') + '</span></span><span class="personal-category-chevron" aria-hidden="true"></span></summary>' +
         '<div class="personal-category-body">' + merchants.map(function (group) {
           var fixed = group.type === "fixed";
           return '<article class="personal-merchant-card"><span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' + (fixed ? "固定費" : "固定費以外") + '</span>' +
