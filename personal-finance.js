@@ -9,7 +9,7 @@
   dialog.id = "personalFinanceDialog";
   document.body.appendChild(dialog);
   var txs = [], records = [], loaded = false, loading = false, error = "", epoch = 0, tab = "activity";
-  var now = new Date(), calendarYear = now.getFullYear(), fiscalYear = calendarYear - (now.getMonth() < 3 ? 1 : 0);
+  var now = new Date(), calendarYear = now.getFullYear(), fiscalYear = calendarYear - (now.getMonth() < 3 ? 1 : 0), activityMonth="", homeMonth="";
   var taxLabels = {private:"個人支出",business:"事業経費",social:"社会保険料控除",medical:"医療費控除候補",other:"その他所得控除候補",advance:"立替精算",review:"要確認"};
   var statusLabels = {unsubmitted:"未申請",submitted:"申請済み",paid:"入金済み"};
   var receiptLabels = {missing:"未取得",saved:"別途保存済み",notneeded:"不要"};
@@ -48,7 +48,9 @@
   function taxEntries(){return txs.filter(function(t){return eligible(t)&&year(t.date)===calendarYear;});}
   function incomeEntries(){return records.filter(function(r){return r.kind==="income"&&year(data(r).date)===calendarYear;});}
   function business(t){var p=info(t);return p.tax==="business"&&p.activity!=="advance"?Math.round(n(t.amount)*n(p.percent)/100):0;}
+  function syncHome(){var el=document.getElementById("personalFinanceHomeNet");if(!el)return;if(!loaded||!homeMonth){el.textContent="";return;}var list=txs.filter(function(t){return eligible(t)&&String(t.date||"").slice(0,7)===homeMonth;});var gross=sums(list,function(t){return t.amount;}),received=sums(list,function(t){return info(t).received;});el.textContent="活動経費の受取済み "+yen(received)+" ／ 実質自己負担 "+yen(gross-received);}
   function render(){
+    syncHome();
     if(!root) return;
     if(dialog.open)return;
     var title='<div class="pf-heading"><h2>経費・申告</h2><p>協力隊活動経費と確定申告の準備</p></div>';
@@ -62,7 +64,9 @@
       html+='<div class="pf-toolbar"><strong>会計年度（4月〜翌3月）</strong>'+periodSelect("pfFiscal",fiscalYear)+'</div><div class="pf-grid">'+card("活動経費支出",spent)+card("支給予定",expected)+card("受取済み",received)+card("未精算予定",expected-received)+card("実質自己負担（現時点）",spent-received)+card("予算残額（予定額基準）",sums(budgets,function(r){return data(r).amount;})-expected)+'</div>';
       html+='<div class="pf-toolbar"><h3>費目別予算</h3><button data-pf-action="budget" class="soft-button">＋ 予算</button></div>';
       html+=budgets.map(function(r){var p=data(r),used=sums(list.filter(function(t){return info(t).activityCategory===p.category;}),function(t){return info(t).expected;});return line(p.category,"支給予定 "+yen(used)+" / 予算 "+yen(p.amount),yen(n(p.amount)-used),"budget",r.id);}).join("")||'<p class="pf-note">予算未登録</p>';
-      html+='<div class="pf-toolbar"><h3>精算対象の明細</h3><button class="soft-button" data-pf-action="pick">＋ 明細を選ぶ</button></div>'+(list.map(txLine).join("")||'<p class="pf-note">活動経費対象の明細を登録してください。</p>');
+      var monthOptions={"":"年度全体"};for(var i=0;i<12;i++){var m=(i+3)%12+1,y=fiscalYear+(i>=9?1:0),key=y+"-"+String(m).padStart(2,"0");monthOptions[key]=y+"年"+m+"月";}
+      if(!(activityMonth in monthOptions))activityMonth="";
+      html+='<div class="pf-toolbar"><h3>精算対象の明細</h3><button class="soft-button" data-pf-action="pick">＋ 明細を選ぶ</button></div><div class="pf-toolbar"><select id="pfActivityMonth" aria-label="精算対象月">'+option(monthOptions,activityMonth)+'</select></div>'+(list.filter(function(t){return !activityMonth||String(t.date||"").slice(0,7)===activityMonth;}).map(txLine).join("")||'<p class="pf-note">対象期間の活動経費明細はありません。</p>');
     }else if(tab==="tax"){
       var list=taxEntries(),income=incomeEntries(),bizIncome=sums(income.filter(function(r){return data(r).type==="business";}),function(r){return data(r).amount;}),subsidies=sums(txs.filter(function(t){var p=info(t);return p.activity==="subsidy"&&year(p.receivedDate)===calendarYear;}),function(t){return info(t).received;}),expenses=sums(list,business),social=sums(list,function(t){return info(t).tax==="social"?t.amount:0;});
       html+='<div class="pf-toolbar"><strong>申告年（1〜12月）</strong>'+periodSelect("pfCalendar",calendarYear)+'</div><div class="pf-grid">'+card("事業収入・補助収入",bizIncome+subsidies)+card("事業経費候補",expenses)+card("事業所得概算",bizIncome+subsidies-expenses)+card("社会保険料控除候補",social)+'</div><p class="pf-note">給与・雑所得は事業所得に含めません。入金日基準の概算です。確定申告上の最終金額ではありません。</p>';
@@ -133,14 +137,14 @@
   function download(blob,name){var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);}
   function csvCell(v){var s=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(s)&&typeof v!=="number")s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
   function exportCsv(){
-    var activity=tab==="activity",list=activity?activityEntries():taxEntries().filter(function(t){return !!info(t).tax&&info(t).tax!=="private";});
+    var activity=tab==="activity",list=activity?activityEntries().filter(function(t){return !activityMonth||String(t.date||"").slice(0,7)===activityMonth;}):taxEntries().filter(function(t){return !!info(t).tax&&info(t).tax!=="private";});
     var rows=[["種別","日付","利用先・内容","費目","支払額","活動区分","精算状況","支給予定","支給額","入金日","税務区分","事業割合","事業経費候補","領収書","備考"]];
     list.forEach(function(t){var p=info(t);rows.push(["支出",t.date,t.merchant_name,t.category_name,n(t.amount),activityLabels[p.activity]||"",statusLabels[p.status]||"",n(p.expected),n(p.received),p.receivedDate||"",taxLabels[p.tax]||"",n(p.percent),business(t),receiptLabels[p.receipt]||"",p.memo||""]);});
     if(!activity)incomeEntries().forEach(function(r){var p=data(r);rows.push(["収入",p.date,p.title,p.type,n(p.amount),"","","","","","","","","",p.memo||""]);});
-    download(new Blob(["\ufeff"+rows.map(function(r){return r.map(csvCell).join(",");}).join("\r\n")],{type:"text/csv;charset=utf-8"}),(activity?fiscalYear+"年度_活動経費":calendarYear+"年_確定申告")+".csv");
+    download(new Blob(["\ufeff"+rows.map(function(r){return r.map(csvCell).join(",");}).join("\r\n")],{type:"text/csv;charset=utf-8"}),(activity?(activityMonth||fiscalYear+"年度")+"_活動経費":calendarYear+"年_確定申告")+".csv");
   }
   root.addEventListener("click",function(ev){var b=ev.target.closest("[data-pf-action]");if(!b)return;var a=b.dataset.pfAction,k=b.dataset.id;if(a==="tab"){tab=k;render();}else if(a==="reload")load();else if(a==="tx")editTx(k);else if(a==="income")editIncome(k);else if(a==="budget")editBudget(k);else if(a==="document")editDocument(k);else if(a==="pick")pick();else if(a==="export")exportCsv();});
-  root.addEventListener("change",function(ev){if(ev.target.id==="pfFiscal"){fiscalYear=n(ev.target.value);render();}else if(ev.target.id==="pfCalendar"){calendarYear=n(ev.target.value);render();}});
+  root.addEventListener("change",function(ev){if(ev.target.id==="pfFiscal"){fiscalYear=n(ev.target.value);activityMonth="";render();}else if(ev.target.id==="pfActivityMonth"){activityMonth=ev.target.value;render();}else if(ev.target.id==="pfCalendar"){calendarYear=n(ev.target.value);render();}});
   dialog.addEventListener("close",render);
-  window.KakeiboPersonalFinance={setTransactions:function(list){txs=(list||[]).filter(function(t){return t.scope==="mine";});if(loaded)render();},show:function(){render();load();},edit:function(txId){if(!loaded){load().then(function(){if(loaded)editTx(txId);else alert(error||"経費・申告の読み込みが完了していません。");});}else editTx(txId);},reset:function(){epoch++;txs=[];records=[];loaded=false;loading=false;error="";if(dialog.open)dialog.close();root.innerHTML="";}};
+  window.KakeiboPersonalFinance={setTransactions:function(list,month){txs=(list||[]).filter(function(t){return t.scope==="mine";});homeMonth=month||"";if(loaded)render();else if(!loading&&window.kakeiboDb.hasPersonalUnlock())load();},show:function(){render();load();},edit:function(txId){if(!loaded){load().then(function(){if(loaded)editTx(txId);else alert(error||"経費・申告の読み込みが完了していません。");});}else editTx(txId);},reset:function(){epoch++;txs=[];records=[];loaded=false;loading=false;error="";if(dialog.open)dialog.close();root.innerHTML="";}};
 })();
