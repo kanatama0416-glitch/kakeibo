@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="manifest" href="./manifest.webmanifest?v=20260927-1508">
-  <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL4">
+  <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL5">
   <style>
     html.personal-ledger{--bg:#f6f1f9;--line:#e8dfed;--green:#78518f;--green-soft:#efe5f5;--shadow:0 8px 26px rgba(75,48,90,.07)}
     .personal-ledger .topbar{background:rgba(246,241,249,.94)}
@@ -32,7 +32,19 @@
     .personal-ledger .personal-cost-filter{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:16px 0 8px;font-weight:700}
     .personal-ledger .personal-cost-filter select{padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:white;color:inherit;font:inherit}
     .personal-ledger .personal-cost-note{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 0}
-    #personalPinPanel .auth-actions{margin-top:12px}
+    .personal-ledger #personalAnalysisDetailsList{display:grid;gap:10px}
+    .personal-ledger .personal-analysis-tx{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;padding:17px 16px;border:1px solid #e9e3ed;border-radius:20px;background:#f0edf3;color:var(--text,#20232a);text-align:left;font:inherit;appearance:none}
+    .personal-ledger .personal-analysis-tx:active{background:#e8e0ed}
+    .personal-ledger .personal-analysis-tx:focus-visible{outline:2px solid #78518f;outline-offset:2px}
+    .personal-ledger .personal-analysis-cost-label{align-self:flex-start;display:inline-flex;align-items:center;padding:5px 13px;border:1px solid;border-radius:999px;font-size:12px;font-weight:800;line-height:1.4}
+    .personal-ledger .personal-analysis-cost-label.is-fixed{color:#844477;background:#f9edf7;border-color:#eacbe5}
+    .personal-ledger .personal-analysis-cost-label.is-variable{color:#426c72;background:#edf6f6;border-color:#c9e1e3}
+    .personal-ledger .personal-analysis-tx-main{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .personal-ledger .personal-analysis-merchant{min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.45;font-weight:800}
+    .personal-ledger .personal-analysis-amount{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:18px;font-weight:900}
+    .personal-ledger .personal-analysis-tx-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted,#777);font-size:12px;font-variant-numeric:tabular-nums}
+    .personal-ledger .personal-analysis-edit{color:#78518f;white-space:nowrap;font-weight:700}
+        #personalPinPanel .auth-actions{margin-top:12px}
   </style>
 </head>
 <body>
@@ -724,6 +736,6 @@
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="./boot.js?v=20261129-PERSONAL4"></script>
+  <script src="./boot.js?v=20261129-PERSONAL5"></script>
 </body>
 </html>
