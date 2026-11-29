@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "20261129-PERSONAL10";
+  var VERSION = "20261129-PERSONAL11";
 
   // 画面に依存しない計算・判定（単体テストあり）。app.js より先に読み込む。
   var LOGIC_SCRIPTS = ["./lib/core.js", "./lib/settlement.js", "./lib/split.js", "./lib/card-import.js", "./lib/category-view.js", "./lib/offline.js", "./lib/recurring.js", "./lib/move-expense.js"].map(function (src) {
@@ -83,7 +83,7 @@
   var env = ENVIRONMENTS[mode === "personal" ? "production" : mode];
   window.KAKEIBO_PERSONAL_MODE = mode === "personal";
   window.KAKEIBO_TEST_MODE = mode === "test";
-  if (mode === "personal") env = Object.assign({}, env, {scripts:env.scripts.slice(0,-1).concat(["./personal-finance.js?v=" + VERSION, env.scripts[env.scripts.length-1]])});
+
   if (mode === "test") {
     applyTestModeScreen(env);
     show("personalLedgerLink", false);
