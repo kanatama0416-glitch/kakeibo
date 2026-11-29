@@ -84,7 +84,7 @@
     finally{if(gen===epoch){loading=false;render();}}
   }
   async function save(row){
-    row.updated_at=new Date().toISOString();var r=await db().upsert(row,{onConflict:"id"}).select("id,kind,transaction_id,payload,updated_at").single();if(r.error)throw r.error;records=records.filter(function(x){return x.id!==r.data.id;}).concat(r.data);return r.data;
+    row.updated_at=new Date().toISOString();var existing=record(row.id);var query=existing?db().update(row).eq("id",row.id):db().insert(row);var r=await query.select("id,kind,transaction_id,payload,updated_at").single();if(r.error)throw r.error;records=records.filter(function(x){return x.id!==r.data.id;}).concat(r.data);return r.data;
   }
   function openForm(title,body,onSave,remove){
     if(dialog.open)dialog.close();
@@ -142,5 +142,5 @@
   root.addEventListener("click",function(ev){var b=ev.target.closest("[data-pf-action]");if(!b)return;var a=b.dataset.pfAction,k=b.dataset.id;if(a==="tab"){tab=k;render();}else if(a==="reload")load();else if(a==="tx")editTx(k);else if(a==="income")editIncome(k);else if(a==="budget")editBudget(k);else if(a==="document")editDocument(k);else if(a==="pick")pick();else if(a==="export")exportCsv();});
   root.addEventListener("change",function(ev){if(ev.target.id==="pfFiscal"){fiscalYear=n(ev.target.value);render();}else if(ev.target.id==="pfCalendar"){calendarYear=n(ev.target.value);render();}});
   dialog.addEventListener("close",render);
-  window.KakeiboPersonalFinance={setTransactions:function(list){txs=(list||[]).filter(function(t){return t.scope==="mine";});if(loaded)render();},show:function(){render();load();},edit:function(txId){if(!loaded){load().then(function(){if(loaded)editTx(txId);});}else editTx(txId);},reset:function(){epoch++;txs=[];records=[];loaded=false;loading=false;error="";if(dialog.open)dialog.close();root.innerHTML="";}};
+  window.KakeiboPersonalFinance={setTransactions:function(list){txs=(list||[]).filter(function(t){return t.scope==="mine";});if(loaded)render();},show:function(){render();load();},edit:function(txId){if(!loaded){load().then(function(){if(loaded)editTx(txId);else alert(error||"経費・申告の読み込みが完了していません。");});}else editTx(txId);},reset:function(){epoch++;txs=[];records=[];loaded=false;loading=false;error="";if(dialog.open)dialog.close();root.innerHTML="";}};
 })();
