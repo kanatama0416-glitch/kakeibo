@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="manifest" href="./manifest.webmanifest?v=20260927-1508">
-  <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL6">
+  <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL7">
   <style>
     html.personal-ledger{--bg:#f6f1f9;--line:#e8dfed;--green:#78518f;--green-soft:#efe5f5;--shadow:0 8px 26px rgba(75,48,90,.07)}
     .personal-ledger .topbar{background:rgba(246,241,249,.94)}
@@ -64,6 +64,9 @@
     .personal-ledger .personal-cost-segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;border:1px solid #d5c3df;border-radius:999px;background:#f2eaf7;gap:2px;margin:12px 0 16px}
     .personal-ledger .personal-cost-segments button{border:0;background:transparent;border-radius:999px;color:#78518f;font:inherit;font-size:13px;font-weight:800;padding:11px 2px;white-space:nowrap}
     .personal-ledger .personal-cost-segments button[aria-pressed="true"]{background:#d9c2e4;color:#4e3260;box-shadow:0 3px 10px #78518f20}
+    .personal-ledger .personal-details-tabs{margin:10px 0 14px}
+    .personal-ledger .personal-details-tabs button{min-height:44px;font-size:14px}
+    .personal-ledger .personal-details-tabs button:focus-visible{outline:2px solid #78518f;outline-offset:2px}
         #personalPinPanel .auth-actions{margin-top:12px}
   </style>
 </head>
@@ -359,6 +362,11 @@
         <section id="personalAnalysisDetails" class="personal-cost-only" aria-label="選択した費目の明細">
           <div class="analysis-section-head">
             <div><h3 id="personalAnalysisDetailsTitle" class="section-title">費目の明細</h3><p id="personalAnalysisDetailsSummary" aria-live="polite"></p></div>
+          </div>
+          <div class="personal-cost-segments personal-details-tabs" role="group" aria-label="費目別内訳の支出区分">
+            <button type="button" data-personal-cost="all" aria-pressed="true" aria-controls="personalAnalysisDetailsList">すべて</button>
+            <button type="button" data-personal-cost="fixed" aria-pressed="false" aria-controls="personalAnalysisDetailsList">固定費</button>
+            <button type="button" data-personal-cost="variable" aria-pressed="false" aria-controls="personalAnalysisDetailsList">固定費以外</button>
           </div>
           <div id="personalAnalysisDetailsList" class="ledger-category-list"></div>
           <p id="personalAnalysisDetailsEmpty" class="chart-card chart-empty hidden">該当する明細はありません。</p>
@@ -756,6 +764,6 @@
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="./boot.js?v=20261129-PERSONAL6"></script>
+  <script src="./boot.js?v=20261129-PERSONAL7"></script>
 </body>
 </html>
