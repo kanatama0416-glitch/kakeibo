@@ -68,6 +68,41 @@
     .personal-ledger .personal-details-tabs button{min-height:44px;font-size:14px}
     .personal-ledger .personal-details-tabs button:focus-visible{outline:2px solid #78518f;outline-offset:2px}
         #personalPinPanel .auth-actions{margin-top:12px}
+
+    .personal-ledger [data-screen="analysis"] .analysis-range-control{box-shadow:none;padding:8px 10px;border-radius:12px;margin-bottom:8px}
+    .personal-ledger [data-screen="analysis"] .personal-analysis-main-tabs{margin:8px 0 12px}
+    .personal-ledger [data-screen="analysis"] .analysis-summary-card{min-height:0;padding:15px;background:#fff;box-shadow:none;border-radius:18px;text-align:center}
+    .personal-ledger [data-screen="analysis"] .analysis-ledger-mascot{display:none}
+    .personal-ledger #analysisRangeTotal{font-size:29px;font-variant-numeric:tabular-nums}
+    .personal-ledger #personalAnalysisDonut{margin:10px auto 0;max-width:210px}
+    .personal-ledger .personal-donut-ring{position:relative;width:100%;aspect-ratio:1}
+    .personal-ledger .personal-donut-ring svg{display:block;width:100%;height:100%}
+    .personal-ledger .personal-donut-center{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;pointer-events:none;padding:40px}
+    .personal-ledger .personal-donut-center span{font-size:12px;line-height:1.3;overflow-wrap:anywhere}
+    .personal-ledger .personal-donut-center strong{font-size:21px;margin:0;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .personal-ledger .personal-donut-note{font-size:11px;color:var(--muted);margin:0;line-height:1.5}
+    .personal-ledger #personalAnalysisDetails .analysis-section-head{margin:16px 2px 8px}
+    .personal-ledger #personalAnalysisDetails .personal-details-tabs{display:none}
+    .personal-ledger #personalAnalysisDetailsList{gap:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+    .personal-ledger #personalAnalysisDetailsList .personal-category-accordion{background:#fff;border:0;border-bottom:1px solid var(--line);border-radius:0}
+    .personal-ledger #personalAnalysisDetailsList .personal-category-accordion:last-child{border-bottom:0}
+    .personal-ledger #personalAnalysisDetailsList .personal-category-summary{grid-template-columns:10px minmax(0,1fr) auto auto 12px;gap:5px 8px;padding:11px 12px 10px;min-height:52px}
+    .personal-ledger .personal-category-dot{width:9px;height:9px;border-radius:3px}
+    .personal-ledger #personalAnalysisDetailsList .personal-category-summary>strong{font-size:13px;line-height:1.35}
+    .personal-ledger #personalAnalysisDetailsList .personal-category-summary>b{background:transparent;border-radius:0;padding:0;font-size:15px}
+    .personal-ledger .personal-category-percent{font-size:11px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+    .personal-ledger #personalAnalysisDetailsList .personal-category-chevron{width:12px;height:12px;background:transparent}
+    .personal-ledger #personalAnalysisDetailsList .personal-category-chevron:after{width:6px;height:6px;border-color:#9874a5}
+    .personal-ledger .personal-category-track{grid-column:2/-1;background:#eeeaf1;height:4px;border-radius:3px;overflow:hidden}
+    .personal-ledger .personal-category-track i{display:block;height:100%;border-radius:3px}
+    .personal-ledger #personalAnalysisDetailsList .personal-category-body{background:#f8f5fa;padding:8px 10px}
+    .personal-ledger #personalAnalysisDetailsList .personal-merchant-card{border-radius:8px;padding:9px;gap:6px}
+    .personal-ledger #personalAnalysisDetailsList .personal-analysis-amount{font-size:15px}
+    .personal-ledger #personalAnalysisDetailsList .personal-analysis-cost-label{font-size:10px;padding:2px 8px}
+    .personal-ledger [data-screen="analysis"] .stack-segment-value{display:none}
+    .personal-ledger [data-screen="analysis"].personal-analysis-single-month .personal-analysis-monthly-head,.personal-ledger [data-screen="analysis"].personal-analysis-single-month .analysis-chart-card,.personal-ledger [data-screen="analysis"].personal-analysis-single-month #analysisLegend,.personal-ledger [data-screen="analysis"].personal-analysis-single-month .personal-analysis-trend-head,.personal-ledger [data-screen="analysis"].personal-analysis-single-month .category-trend-card{display:none}
+    .personal-ledger [data-screen="analysis"] .personal-analysis-fixed-breakdown{margin-top:16px}
+    .personal-ledger [data-screen="analysis"] .personal-analysis-fixed-breakdown .personal-cost-pair{display:none}
   </style>
 </head>
 <body>
@@ -764,6 +799,6 @@
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="./boot.js?v=20261129-PERSONAL7"></script>
+  <script src="./boot.js?v=20261129-PERSONAL8"></script>
 </body>
 </html>
