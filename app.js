@@ -2333,7 +2333,7 @@
     });
   }
 
-  function renderPersonalAnalysisDetails(months, categories) {
+  function renderPersonalAnalysisDetails(months, categories, colorMap, rows) {
     var section = document.getElementById("personalAnalysisDetails");
     if (!section) return;
     var list = document.getElementById("personalAnalysisDetailsList");
@@ -2347,6 +2347,8 @@
     var results = categories.map(function (category) {
       return api.summarize(transactions, {category:category,startMonth:months[0],endMonth:months[months.length - 1],personal:true});
     });
+    var positiveTotal = results.reduce(function(sum,r){return sum+Math.max(0,r.total);},0);
+    var netTotal = results.reduce(function(sum,r){return sum+r.total;},0);
     heading.textContent = "費目別の内訳";
     summary.textContent = results.reduce(function (sum, r) { return sum + r.count; }, 0) + "件 ・ " + yen(results.reduce(function (sum, r) { return sum + r.total; }, 0));
     list.innerHTML = results.map(function (result, index) {
@@ -2363,9 +2365,11 @@
       });
       var merchants = Array.from(groups.values()).sort(function (a,b) { return b.total - a.total; });
       var category = categories[index];
-      var expanded = openNames.indexOf(category) !== -1 || category === state.analysisCategory;
+      var expanded = openNames.indexOf(category) !== -1;
+      var percent = positiveTotal ? Math.max(0,result.total)/positiveTotal*100 : 0;
+      var color = colorMap[category];
       return '<details class="personal-category-accordion" data-category="' + escapeHtml(category) + '"' + (expanded ? ' open' : '') + '>' +
-        '<summary class="personal-category-summary"><span class="personal-category-icon">' + escapeHtml(categoryIcon(category)) + '</span><strong>' + escapeHtml(category) + '</strong><b>' + yen(result.total) + '</b><span class="personal-category-chevron" aria-hidden="true"></span></summary>' +
+        '<summary class="personal-category-summary"><span class="personal-category-dot" style="background:' + color + '"></span><strong>' + escapeHtml(category) + '</strong><span class="personal-category-percent">' + (result.total < 0 ? '—' : percent.toFixed(1) + '%') + '</span><b>' + yen(result.total) + '</b><span class="personal-category-chevron" aria-hidden="true"></span><span class="personal-category-track"><i style="width:' + percent + '%;background:' + color + '"></i></span></summary>' +
         '<div class="personal-category-body">' + merchants.map(function (group) {
           var fixed = group.type === "fixed";
           return '<article class="personal-merchant-card"><span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' + (fixed ? "固定費" : "固定費以外") + '</span>' +
@@ -2379,9 +2383,51 @@
         }).join("") + '</div></details>';
     }).join("");
     document.getElementById("personalAnalysisDetailsEmpty").classList.toggle("hidden", results.length > 0);
+    function drawDonut(category) {
+      var offset=0;
+      var segments=results.map(function(r){
+        var p=positiveTotal?Math.max(0,r.total)/positiveTotal*100:0;
+        if(!p)return "";
+        var circle='<circle cx="100" cy="100" r="76" fill="none" stroke="'+colorMap[r.category]+'" stroke-width="30" pathLength="100" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+(-offset)+'" transform="rotate(-90 100 100)" opacity="'+(!category||category===r.category?1:.22)+'"/>';
+        offset+=p;
+        return circle;
+      }).join("");
+      var active=results.find(function(r){return r.category===category;});
+      document.getElementById("personalAnalysisDonut").innerHTML='<div class="personal-donut-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="76" fill="none" stroke="#ebe5ef" stroke-width="30"/>'+segments+'</svg><div class="personal-donut-center"><span>'+escapeHtml(active?active.category:"支出合計")+'</span><strong>'+yen(active?active.total:netTotal)+'</strong></div></div>'+(results.some(function(r){return r.total<0;})?'<p class="personal-donut-note">割合はプラスの費目合計を基準に表示（返金は支出合計に反映）</p>':'');
+    }
+    drawDonut(openNames.indexOf(state.analysisCategory)!==-1?state.analysisCategory:"");
+    list.querySelectorAll("details").forEach(function(detail){
+      detail.querySelector("summary").addEventListener("click",function(){
+        if(detail.open){drawDonut("");return;}
+        state.analysisCategory=detail.dataset.category;
+        renderCategoryTrend(rows,categories,colorMap);
+        drawDonut(detail.dataset.category);
+      });
+    });
     list.querySelectorAll("[data-edit-tx]").forEach(function (button) {
       button.onclick = function () { openTransactionEditor(Number(button.getAttribute("data-edit-tx")), "edit"); };
     });
+  }
+
+  function preparePersonalAnalysisLayout(dataMonths) {
+    var screen=document.querySelector('[data-screen="analysis"]');
+    if(!document.getElementById("personalAnalysisDonut")){
+      var summary=screen.querySelector(".analysis-summary-card");
+      var details=document.getElementById("personalAnalysisDetails");
+      var fixed=document.getElementById("personalCostMonthly").closest("section");
+      var tabs=screen.querySelector(".personal-cost-segments:not(.personal-details-tabs)");
+      summary.before(tabs);
+      tabs.classList.add("personal-analysis-main-tabs");
+      var donut=document.createElement("div");donut.id="personalAnalysisDonut";summary.appendChild(donut);
+      summary.after(details);
+      screen.appendChild(fixed);fixed.classList.add("personal-analysis-fixed-breakdown");
+      var trend=document.getElementById("categoryTrendChart").closest("article");
+      trend.previousElementSibling.classList.add("personal-analysis-trend-head");
+      var chart=document.getElementById("monthlyStackedChart").closest("article");
+      chart.previousElementSibling.classList.add("personal-analysis-monthly-head");
+      chart.previousElementSibling.textContent="月別の支出推移";
+    }
+    screen.classList.toggle("personal-analysis-single-month",dataMonths<2);
   }
 
   function renderAnalysisChart() {
@@ -2409,8 +2455,13 @@
     });
 
     var colorMap = categoryColorMap(categories);
+    if (personalMode) {
+      var palette=["#80659c","#a28ab9","#648f7b","#cc9555","#c17f8c","#59869d","#808da4","#a38b58","#a16fa3","#78947f","#8583b5","#bf8265","#5d9a9e","#969097"];
+      categories.forEach(function(name,i){colorMap[name]=palette[i%palette.length];});
+      preparePersonalAnalysisLayout(rows.filter(function(row){return Object.keys(row.totals).length>0;}).length);
+    }
     renderCategoryTrend(rows, categories, colorMap);
-    if (personalMode) renderPersonalAnalysisDetails(months, categories);
+    if (personalMode) renderPersonalAnalysisDetails(months, categories, colorMap, rows);
     var totalsByMonth = rows.map(function (row) {
       return Object.keys(row.totals).reduce(function (sum,key) {
         return sum + Number(row.totals[key] || 0);
