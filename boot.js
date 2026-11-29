@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "20261020-MOVE1";
+  var VERSION = "20261129-PERSONAL1";
 
   // 画面に依存しない計算・判定（単体テストあり）。app.js より先に読み込む。
   var LOGIC_SCRIPTS = ["./lib/core.js", "./lib/settlement.js", "./lib/split.js", "./lib/card-import.js", "./lib/category-view.js", "./lib/offline.js", "./lib/recurring.js", "./lib/move-expense.js"].map(function (src) {
@@ -40,7 +40,8 @@
 
   function currentMode() {
     var params = new URLSearchParams(window.location.search);
-    return params.get("mode") === "test" ? "test" : "production";
+    var value = params.get("mode");
+    return value === "test" || value === "personal" ? value : "production";
   }
 
   function loadScript(src) {
@@ -79,9 +80,26 @@
   }
 
   var mode = currentMode();
-  var env = ENVIRONMENTS[mode];
+  var env = ENVIRONMENTS[mode === "personal" ? "production" : mode];
+  window.KAKEIBO_PERSONAL_MODE = mode === "personal";
   window.KAKEIBO_TEST_MODE = mode === "test";
-  if (mode === "test") applyTestModeScreen(env);
+  if (mode === "test") {
+    applyTestModeScreen(env);
+    show("personalLedgerLink", false);
+  }
+  if (mode === "personal") {
+    document.documentElement.classList.add("personal-ledger");
+    document.title = "にゃちよう家計簿";
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", "#f6f1f9");
+    document.querySelectorAll("h1").forEach(function (el) {
+      if (el.textContent.indexOf("うーにゃち家計") !== -1) el.textContent = "にゃちよう家計簿";
+    });
+    show("environmentLink", false);
+    var personalLink = document.getElementById("personalLedgerLink");
+    personalLink.href = "./";
+    personalLink.querySelector("strong").textContent = "うーにゃち家計に戻る";
+    window.addEventListener("pageshow", function (event) { if (event.persisted) window.location.reload(); });
+  }
 
   // オフライン起動用の Service Worker（sw.js）。画面が読み込んだ部品を保存させる。
   // 登録できない環境（古いブラウザ・プライベートモード等）でも、アプリはこれまでどおり動く。
