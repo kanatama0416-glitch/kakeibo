@@ -3118,6 +3118,7 @@
 
     renderHomeCategoryChart(summary);
     renderAnalysisChart();
+    if (personalMode && window.KakeiboPersonalFinance) window.KakeiboPersonalFinance.setTransactions(state.data.transactions);
 
     var carryoverNet = Number(summary.carryInLiving || 0) - Number(summary.livingCarryOut || 0);
     var livingBreakdownDirection = summary.sharedDiff === 0
@@ -3193,6 +3194,15 @@
     document.getElementById("ruleMode").value = "once";
     renderTransactionSourceMeta(tx);
     document.getElementById("classifyDialog").showModal();
+    if (personalMode && window.KakeiboPersonalFinance) {
+      var financeButton = document.getElementById("personalFinanceEditButton");
+      if (!financeButton) {
+        financeButton = document.createElement("button");
+        financeButton.id = "personalFinanceEditButton"; financeButton.type = "button"; financeButton.className = "soft-button"; financeButton.textContent = "経費・申告の設定";
+        document.querySelector("#classifyDialog form").appendChild(financeButton);
+      }
+      financeButton.onclick = function () { document.getElementById("classifyDialog").close(); window.KakeiboPersonalFinance.edit(id); };
+    }
   }
 
   function openInitialExpenseEditor(id) {
@@ -3561,7 +3571,8 @@
     window.scrollTo({ top:0, behavior:"smooth" });
     window.setTimeout(scheduleFloatingUiSync, 0);
     window.setTimeout(scheduleFloatingUiSync, 250);
-    if (personalMode && (screen === "home" || screen === "transactions" || screen === "analysis" || screen === "settings")) refreshPersonalData();
+    if (personalMode && screen === "money" && window.KakeiboPersonalFinance) window.KakeiboPersonalFinance.show();
+    if (personalMode && (screen === "home" || screen === "transactions" || screen === "analysis" || screen === "settings" || screen === "money")) refreshPersonalData();
   }
 
   document.querySelectorAll("[data-go]").forEach(function (button) {
@@ -4700,6 +4711,7 @@
   }
 
   function reset() {
+    if (personalMode && window.KakeiboPersonalFinance) window.KakeiboPersonalFinance.reset();
     state.data = null;
     state.started = false;
     state.filter = "all";
