@@ -4843,7 +4843,7 @@
   }
   function openForm(title,body,onSave,remove){
     if(dialog.open)dialog.close();
-    dialog.innerHTML='<form class="dialog-card pf-form"><div class="dialog-head"><h3>'+e(title)+'</h3><button type="button" data-pf-close>×</button></div>'+body+'<p class="pf-form-error" role="alert"></p><button type="submit" class="primary-button">保存</button>'+(remove?'<button type="button" class="soft-button" data-pf-remove>削除</button>':"")+'</form>';
+    dialog.innerHTML='<form class="dialog-card pf-form"><div class="dialog-head"><h3>'+e(title)+'</h3><button type="button" data-pf-close autofocus aria-label="閉じる">×</button></div><div class="pf-form-body">'+body+'</div><div class="pf-form-footer"><p class="pf-form-error" role="alert"></p><div class="pf-form-actions"><button type="submit" class="primary-button">保存</button>'+(remove?'<button type="button" class="soft-button" data-pf-remove>削除</button>':"")+'</div></div></form>';
     dialog.querySelector("[data-pf-close]").onclick=function(){dialog.close();render();};
     if(remove)dialog.querySelector("[data-pf-remove]").onclick=async function(){if(!confirm("この登録を削除しますか？"))return;try{await remove();dialog.close();render();}catch(err){dialog.querySelector(".pf-form-error").textContent=err.message||err;}};
     dialog.querySelector("form").onsubmit=async function(ev){ev.preventDefault();var btn=dialog.querySelector('[type="submit"]');btn.disabled=true;try{await onSave();dialog.close();render();}catch(err){dialog.querySelector(".pf-form-error").textContent=err.message||err;btn.disabled=false;}};
@@ -4854,7 +4854,18 @@
   function editTx(txId){
     var t=txs.find(function(t){return String(t.id)===String(txId);});if(!t)return;
     var p=info(t);
-    var body='<p class="pf-note">'+e(t.date)+" ・ "+yen(t.amount)+'</p>'+select("pfActivity","活動経費の扱い",activityLabels,p.activity||"none")+input("pfCategory","活動経費の費目","text",p.activityCategory||t.category_name||"")+select("pfStatus","精算状況",statusLabels,p.status||"unsubmitted")+input("pfExpected","支給予定額（円）","number",p.expected||0,'min="0" step="1" required')+input("pfReceived","実際の支給額（円）","number",p.received||0,'min="0" step="1" required')+input("pfReceivedDate","入金日","date",p.receivedDate||"")+select("pfTax","確定申告の区分",taxLabels,p.tax||"review")+input("pfPercent","事業利用割合（%）","number",p.percent==null?100:p.percent,'min="0" max="100" step="1" required')+select("pfReceipt","領収書の状況",receiptLabels,p.receipt||"missing")+input("pfMemo","用途・按分根拠・備考","text",p.memo||"")+'<button type="button" class="soft-button" id="pfAttach">領収書・証明書を添付（先に区分を保存）</button><p class="pf-note">立替精算は事業経費に重複計上しません。候補の区分は確認してから保存してください。</p>';
+    var body='<div class="pf-tx-context"><span>'+e(t.date)+'</span><strong>'+yen(t.amount)+'</strong></div>'+
+      '<section class="pf-edit-section"><h4>活動経費・精算</h4>'+
+      select("pfActivity","活動経費の扱い",activityLabels,p.activity||"none")+
+      '<div class="pf-edit-pair">'+input("pfCategory","活動経費の費目","text",p.activityCategory||t.category_name||"")+select("pfStatus","精算状況",statusLabels,p.status||"unsubmitted")+'</div>'+
+      '<div class="pf-edit-pair">'+input("pfExpected","支給予定額（円）","number",p.expected||0,'min="0" step="1" required inputmode="numeric"')+input("pfReceived","実際の支給額（円）","number",p.received||0,'min="0" step="1" required inputmode="numeric"')+'</div>'+
+      input("pfReceivedDate","入金日","date",p.receivedDate||"")+'</section>'+
+      '<section class="pf-edit-section"><h4>確定申告</h4>'+
+      select("pfTax","確定申告の区分",taxLabels,p.tax||"review")+
+      '<div class="pf-edit-pair">'+input("pfPercent","事業利用割合（%）","number",p.percent==null?100:p.percent,'min="0" max="100" step="1" required inputmode="numeric"')+select("pfReceipt","領収書の状況",receiptLabels,p.receipt||"missing")+'</div>'+
+      input("pfMemo","用途・按分根拠・備考","text",p.memo||"")+
+      '<button type="button" class="soft-button" id="pfAttach">領収書・証明書を添付（先に区分を保存）</button></section>'+
+      '<p class="pf-note">立替精算は事業経費に重複計上しません。候補の区分は確認してから保存してください。</p>';
     openForm(t.merchant_name||"明細",body,async function(){
       var activity=value("pfActivity"),tax=value("pfTax"),received=number("pfReceived"),receivedDate=value("pfReceivedDate");
       if(received>0&&!receivedDate)throw Error("実際の支給額を入力した場合は入金日が必要です。");
@@ -4882,6 +4893,7 @@
   function pick(){
     openForm("明細を選ぶ",'<label>検索<input id="pfSearch" type="search" placeholder="利用先・費目・日付"></label><div id="pfPickList"></div>',async function(){throw Error("明細を選んでください。");});
     dialog.querySelector('[type="submit"]').hidden=true;
+    dialog.querySelector(".pf-form-footer").hidden=true;
     function show(){var q=value("pfSearch").toLowerCase();dialog.querySelector("#pfPickList").innerHTML=txs.filter(function(t){return eligible(t)&&[t.merchant_name,t.category_name,t.date].join(" ").toLowerCase().indexOf(q)>=0;}).map(txLine).join("");}
     dialog.querySelector("#pfSearch").oninput=show;dialog.querySelector("#pfPickList").onclick=function(ev){var b=ev.target.closest("[data-pf-action=tx]");if(b)editTx(b.dataset.id);};show();
   }
