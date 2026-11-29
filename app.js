@@ -2337,32 +2337,45 @@
     var heading = document.getElementById("personalAnalysisDetailsTitle");
     var summary = document.getElementById("personalAnalysisDetailsSummary");
     var api = window.KakeiboCategoryView;
-    var category = categories.indexOf(state.analysisCategory) !== -1 ? state.analysisCategory : "";
     var transactions = state.data.transactions.filter(function (tx) {
       return state.personalCostFilter === "all" || api.personalCostType(tx) === state.personalCostFilter;
     });
-    var result = api.summarize(transactions, {
-      category:category, startMonth:months[0], endMonth:months[months.length - 1], personal:true
+    var openNames = Array.prototype.map.call(list.querySelectorAll("details[open]"), function (el) { return el.dataset.category; });
+    var results = categories.map(function (category) {
+      return api.summarize(transactions, {category:category,startMonth:months[0],endMonth:months[months.length - 1],personal:true});
     });
-    heading.textContent = category ? category + "の明細" : "費目の明細";
-    summary.textContent = result.count + "件 ・ " + yen(result.total);
-    var items = [];
-    result.months.forEach(function (group) {
-      group.transactions.forEach(function (tx) { items.push(tx); });
-    });
-    list.innerHTML = items.map(function (tx) {
-      var fixed = api.personalCostType(tx) === "fixed";
-      var date = String(tx.date || "").replace(/-/g, "/");
-      var payment = String(tx.memo || "").match(/(?:[1-9０-９][0-9０-９]*回払い|一括払い|分割払い|リボ払い|ボーナス払い)/);
-      return '<button type="button" class="personal-analysis-tx" ' + txRowTarget(tx) + '>' +
-        '<span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' +
-        (fixed ? "固定費" : "固定費以外") + '</span>' +
-        '<span class="personal-analysis-tx-main"><strong class="personal-analysis-merchant">' + escapeHtml(tx.merchant_name || "利用先不明") +
-        '</strong><strong class="personal-analysis-amount">' + yen(tx.amount) + '</strong></span>' +
-        '<span class="personal-analysis-tx-meta"><span>' + escapeHtml(date + (payment ? "　" + payment[0] : "")) +
-        '</span><span class="personal-analysis-edit">編集 ›</span></span></button>';
+    heading.textContent = "費目別の内訳";
+    summary.textContent = results.reduce(function (sum, r) { return sum + r.count; }, 0) + "件 ・ " + yen(results.reduce(function (sum, r) { return sum + r.total; }, 0));
+    list.innerHTML = results.map(function (result, index) {
+      var groups = new Map();
+      result.months.forEach(function (month) {
+        month.transactions.forEach(function (tx) {
+          var name = tx.merchant_name || "利用先不明";
+          var key = JSON.stringify([name, api.personalCostType(tx)]);
+          if (!groups.has(key)) groups.set(key, {name:name,type:api.personalCostType(tx),total:0,items:[]});
+          var group = groups.get(key);
+          group.total += Number(tx.amount || 0);
+          group.items.push(tx);
+        });
+      });
+      var merchants = Array.from(groups.values()).sort(function (a,b) { return b.total - a.total; });
+      var category = categories[index];
+      var expanded = openNames.indexOf(category) !== -1 || category === state.analysisCategory;
+      return '<details class="personal-category-accordion" data-category="' + escapeHtml(category) + '"' + (expanded ? ' open' : '') + '>' +
+        '<summary class="personal-category-summary"><span class="personal-category-icon">' + escapeHtml(categoryIcon(category)) + '</span><strong>' + escapeHtml(category) + '</strong><b>' + yen(result.total) + '</b><span class="personal-category-chevron" aria-hidden="true"></span></summary>' +
+        '<div class="personal-category-body">' + merchants.map(function (group) {
+          var fixed = group.type === "fixed";
+          return '<article class="personal-merchant-card"><span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' + (fixed ? "固定費" : "固定費以外") + '</span>' +
+            '<div class="personal-analysis-tx-main"><strong class="personal-analysis-merchant">' + escapeHtml(group.name) + '</strong><strong class="personal-analysis-amount">' + yen(group.total) + '</strong></div>' +
+            '<span class="personal-merchant-count">' + group.items.length + '件</span><div class="personal-merchant-items">' +
+            group.items.map(function (tx) {
+              var date = String(tx.date || "").replace(/-/g,"/");
+              var payment = String(tx.memo || "").match(/(?:[1-9０-９][0-9０-９]*回払い|一括払い|分割払い|リボ払い|ボーナス払い)/);
+              return '<button type="button" class="personal-merchant-item" ' + txRowTarget(tx) + '><span>' + escapeHtml(date + (payment ? "　" + payment[0] : "")) + '</span><strong>' + yen(tx.amount) + '</strong><span aria-hidden="true">›</span></button>';
+            }).join("") + '</div></article>';
+        }).join("") + '</div></details>';
     }).join("");
-    document.getElementById("personalAnalysisDetailsEmpty").classList.toggle("hidden", result.count > 0);
+    document.getElementById("personalAnalysisDetailsEmpty").classList.toggle("hidden", results.length > 0);
     list.querySelectorAll("[data-edit-tx]").forEach(function (button) {
       button.onclick = function () { openTransactionEditor(Number(button.getAttribute("data-edit-tx")), "edit"); };
     });
