@@ -10,7 +10,17 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="manifest" href="./manifest.webmanifest?v=20260927-1508">
-  <link rel="stylesheet" href="./styles.css?v=20261020-MOVE1">
+  <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL1">
+  <style>
+    html.personal-ledger{--bg:#f6f1f9;--line:#e8dfed;--green:#78518f;--green-soft:#efe5f5;--shadow:0 8px 26px rgba(75,48,90,.07)}
+    .personal-ledger .topbar{background:rgba(246,241,249,.94)}
+    .personal-ledger .settlement-card{background:linear-gradient(135deg,#78518f,#9c729f);box-shadow:0 16px 34px rgba(120,81,143,.2)}
+    .personal-ledger .white-button{color:#78518f}
+    .personal-ledger .auth-gate{background:radial-gradient(circle at top,#eee1f5 0,#f6f1f9 48%,#f6f1f9 100%)}
+    .personal-ledger .email-login-form input:focus,.personal-ledger .carryover-input-wrap:focus-within{border-color:#ad92bb;box-shadow:0 0 0 3px rgba(120,81,143,.1)}
+    .personal-ledger .audit-action.add{background:#efe5f5;color:#78518f}
+    #personalPinPanel .auth-actions{margin-top:12px}
+  </style>
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -31,6 +41,16 @@
           <button id="setupPasswordButton" class="auth-link-button" type="button">初めて使う・パスワードを設定</button>
           <button id="forgotPasswordButton" class="auth-link-button" type="button">パスワードを忘れた</button>
         </div>
+      </div>
+
+      <div id="personalPinPanel" class="hidden">
+        <p class="auth-mode-title">個人用家計簿のロック解除</p>
+        <form id="personalPinForm" class="email-login-form">
+          <label for="personalPinInput">暗証番号</label>
+          <input id="personalPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required>
+          <button id="personalPinButton" class="email-login-button" type="submit">開く</button>
+        </form>
+        <div class="auth-actions"><a class="auth-link-button" href="./">うーにゃち家計に戻る</a></div>
       </div>
 
       <div id="setupPanel" class="hidden">
@@ -363,6 +383,7 @@
           <button id="recurringSettingsButton" type="button" data-online-only><span><strong>毎月の固定費</strong></span><b>›</b></button>
           <button id="merchantSettingsButton" type="button" data-online-only><span><strong>店舗ルール</strong></span><b>›</b></button>
           <button id="auditHistoryButton" type="button" data-online-only><span><strong>変更履歴</strong></span><b>›</b></button>
+          <a id="personalLedgerLink" class="settings-link-row" href="./?mode=personal"><span><strong>にゃちよう家計簿</strong></span><b>›</b></a>
           <a id="environmentLink" class="settings-link-row" href="./test/"><span><strong>テスト環境</strong></span><b>›</b></a>
           <button id="logoutButton" type="button" data-online-only><span><strong>ログアウト</strong></span><b>›</b></button>
         </div>
@@ -664,6 +685,6 @@
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="./boot.js?v=20261020-MOVE1"></script>
+  <script src="./boot.js?v=20261129-PERSONAL1"></script>
 </body>
 </html>
