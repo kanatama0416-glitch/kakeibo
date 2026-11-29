@@ -1,5 +1,6 @@
 (function () {
   var core = window.KakeiboCore;
+  var personalMode = window.KAKEIBO_PERSONAL_MODE === true;
   var OPERATION_START_MONTH = core.OPERATION_START_MONTH;
   var REPAYMENT_START_MONTH = core.REPAYMENT_START_MONTH;
   var monthKeyFromDate = core.monthKeyFromDate;
@@ -92,6 +93,7 @@
   }
 
   function scopeLabel(scope) {
+    if (personalMode && scope === "mine") return "個人支出";
     if (scope === "shared") return "共同";
     if (scope === "advance") return "立替";
     return (scope === "mine" || scope === "partner") ? "対象外" : UNSORTED_LABEL;
@@ -2032,7 +2034,7 @@
 
     var categoryView = window.KakeiboCategoryView;
     var transactions = state.data.transactions || [];
-    var totals = categoryView.totalsInRange(transactions, range.start, range.end);
+    var totals = categoryView.totalsInRange(transactions, range.start, range.end, personalMode);
     var names = ledgerCategoryOptions(totals);
     if (!state.ledgerCategory || names.indexOf(state.ledgerCategory) === -1) {
       state.ledgerCategory = ledgerCategoryDefault(names, totals);
@@ -2050,7 +2052,7 @@
       ? fullMonthLabel(range.start)
       : fullMonthLabel(range.start) + "〜" + fullMonthLabel(range.end);
     var result = categoryView.summarize(transactions, {
-      category:state.ledgerCategory, startMonth:range.start, endMonth:range.end
+      category:state.ledgerCategory, startMonth:range.start, endMonth:range.end, personal:personalMode
     });
 
     summaryEl.innerHTML =
@@ -2058,7 +2060,7 @@
         (state.ledgerCategory || "費目なし")) + '</span>' +
       '<strong id="ledgerCategoryTotal">' + escapeHtml(yen(result.total)) + '</strong>' +
       '<small><span id="ledgerCategoryPeriod">' + escapeHtml(periodLabel) + '</span> ・ ' + result.count + '件</small>' +
-      '<p class="ledger-category-note">共同の生活費（仕分け済み）を利用日の月で集計</p>';
+      '<p class="ledger-category-note">' + (personalMode ? "個人支出を利用日の月で集計" : "共同の生活費（仕分け済み）を利用日の月で集計") + '</p>';
 
     listEl.innerHTML = result.months.map(function (group) {
       return '<section class="ledger-category-month">' +
@@ -2089,7 +2091,7 @@
 
   // 使い道・分析・費目別の集計対象は共同の生活費だけ（判定は lib/category-view.js）。
   function confirmedSpending(transactions) {
-    return transactions.filter(window.KakeiboCategoryView.isCategorySpending);
+    return transactions.filter(function (tx) { return window.KakeiboCategoryView.isCategorySpending(tx, personalMode); });
   }
 
   function categoryTotals(transactions) {
@@ -2765,6 +2767,10 @@
     var selectedMonthLabel = monthLabel(state.currentMonth);
     renderImportReminder();
     renderPaymentDueCard();
+    if (personalMode) {
+      document.getElementById("importReminderCard").classList.add("hidden");
+      document.getElementById("paymentDueCard").classList.add("hidden");
+    }
     document.getElementById("settlementTitle").textContent = selectedMonthLabel + "分の精算見込み";
     document.getElementById("breakdownTitle").textContent = selectedMonthLabel + "分の精算内訳";
     document.getElementById("settlementTiming").textContent =
@@ -2779,7 +2785,8 @@
     document.getElementById("monthlyShareTitle").textContent = selectedMonthLabel + "分の負担";
     document.getElementById("monthlySpendingTitle").textContent = selectedMonthLabel + "分の支出";
 
-    document.getElementById("monthlyTotal").textContent = yen(summary.total);
+    var personalTotal = personalMode ? confirmedSpending(summary.monthTransactions).reduce(function (sum, tx) { return sum + Number(tx.amount || 0); }, 0) : 0;
+    document.getElementById("monthlyTotal").textContent = yen(personalMode ? personalTotal : summary.total);
     document.getElementById("myShare").textContent = yen(summary.myShare);
     document.getElementById("partnerShare").textContent = yen(summary.partnerShare);
     document.getElementById("monthlyRepayment").textContent = yen(summary.monthlyRepayment);
@@ -2809,7 +2816,7 @@
     var filtered = state.filter === "all" ? ledgerTx : ledgerTx.filter(function (t) {
       return ledgerBucket(t) === state.filter;
     });
-    var chipLabels = { all:"すべて", unsorted:"未仕分け", shared:"共同", advance:"立替", excluded:"対象外" };
+    var chipLabels = { all:"すべて", unsorted:"未仕分け", shared:"共同", advance:"立替", excluded:personalMode ? "個人支出" : "対象外" };
     document.querySelectorAll(".chip[data-filter]").forEach(function (chip) {
       var key = chip.getAttribute("data-filter");
       chip.classList.toggle("active", key === state.filter);
@@ -2821,7 +2828,7 @@
       unsorted:ledgerTx.length ? "仕分けが必要な明細はありません。" : fullMonthLabel(state.currentMonth) + "の明細はまだありません。",
       shared:"共同の生活費として仕分けた明細はありません。",
       advance:"立替にした明細はありません。",
-      excluded:"対象外にした明細はありません。"
+      excluded:personalMode ? "個人支出の明細はありません。" : "対象外にした明細はありません。"
     };
     var emptyEl = document.getElementById("ledgerEmpty");
     var emptyMessage = document.getElementById("ledgerEmptyMessage");
@@ -2942,6 +2949,17 @@
       yen(Math.abs(summary.finalSettlement));
     document.getElementById("settlementDirection").textContent =
       directionText(summary.finalSettlement);
+    if (personalMode) {
+      document.getElementById("settlementTitle").textContent = selectedMonthLabel + "分の合計額";
+      document.querySelector(".settlement-cycle").textContent = "月間支出";
+      document.getElementById("settlementTiming").textContent = fullMonthLabel(state.currentMonth);
+      document.querySelector(".settlement-amount-label").textContent = "支出合計";
+      document.getElementById("settlementAmount").textContent = yen(personalTotal);
+      document.getElementById("settlementDirection").classList.add("hidden");
+      document.getElementById("settlementNote").textContent = monthPeriodLabel(state.currentMonth) + "の個人支出を利用日で集計しています。";
+      document.getElementById("monthlyTotalTitle").textContent = selectedMonthLabel + "分の支出";
+      document.querySelector("#monthlyTotal + small").textContent = "個人支出";
+    }
 
     // 入力部品の表示名・負担率を最新にする（入力中のダイアログは描き直さない）。
     Object.keys(splitEditors).forEach(function (key) {
@@ -3363,6 +3381,25 @@
     window.visualViewport.addEventListener("resize", scheduleFloatingUiSync, { passive:true });
   }
 
+  var personalRefreshPending = false;
+  async function refreshPersonalData() {
+    if (!personalMode || !state.started || personalRefreshPending || navigator.onLine === false || document.querySelector("dialog[open]")) return;
+    personalRefreshPending = true;
+    try {
+      if (!(await window.kakeiboDb.checkAccess())) throw new Error("個人用家計簿の再認証が必要です。");
+      var data = await window.kakeiboDb.getInitialData();
+      if (!state.started || !window.kakeiboDb.hasPersonalUnlock()) return;
+      state.serverData = data;
+      state.snapshotSavedAt = new Date().toISOString();
+      state.offlineMode = false;
+      rebuildData();
+      initMonthSelect();
+      render();
+    } catch (error) {
+      console.error("個人用家計簿の再取得に失敗しました。", error);
+    } finally { personalRefreshPending = false; }
+  }
+
   function go(screen) {
     document.querySelectorAll(".screen").forEach(function (x) {
       x.classList.toggle("active", x.getAttribute("data-screen") === screen);
@@ -3380,6 +3417,7 @@
     window.scrollTo({ top:0, behavior:"smooth" });
     window.setTimeout(scheduleFloatingUiSync, 0);
     window.setTimeout(scheduleFloatingUiSync, 250);
+    if (personalMode && (screen === "home" || screen === "transactions" || screen === "analysis" || screen === "settings")) refreshPersonalData();
   }
 
   document.querySelectorAll("[data-go]").forEach(function (button) {
@@ -3415,6 +3453,13 @@
       if (document.querySelector("dialog[open]")) return;
       if (Date.now() - lastDialogActiveAt < DIALOG_REOPEN_GUARD_MS) return;
       var dialog = document.getElementById(button.getAttribute("data-open"));
+      if (personalMode && dialog && dialog.id === "breakdownDialog") {
+        state.analysisStartMonth = state.currentMonth;
+        state.analysisEndMonth = state.currentMonth;
+        renderAnalysisChart();
+        go("analysis");
+        return;
+      }
       if (dialog && dialog.id === "manualExpenseDialog") {
         var ruleMode = document.getElementById("manualExpenseRuleMode");
         if (ruleMode) ruleMode.value = "once";
@@ -3846,6 +3891,7 @@
     state.filterTouched = false;
     setDefaultEntryDates(true);
     render();
+    if (personalMode) refreshPersonalData();
   });
 
   document.getElementById("analysisStartMonth").addEventListener("change", function (event) {
@@ -4239,12 +4285,13 @@
 
   // 通信が戻ったら、送信待ちを送って最新のデータを読み直す。
   window.addEventListener("online", function () {
-    if (state.started) runSync();
+    if (state.started) { if (personalMode) refreshPersonalData(); else runSync(); }
   });
 
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState !== "visible" || !state.started || navigator.onLine === false) return;
-    if (state.offlineMode || pendingCount() > 0) runSync();
+    if (personalMode) refreshPersonalData();
+    else if (state.offlineMode || pendingCount() > 0) runSync();
   });
 
   document.getElementById("manualExpenseForm").addEventListener("submit", async function (event) {
