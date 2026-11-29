@@ -2634,6 +2634,7 @@
       var time = snapshotTimeLabel();
       message = "オフライン中です。" + (time ? time + "時点の" : "最後に読み込んだ") + "データを表示しています。" +
         "支出の追加はでき、通信が戻ると自動で送信します。";
+      if (window.KAKEIBO_PERSONAL_MODE === true) message = "オフライン中です。個人用家計簿の追加・変更には通信が必要です。";
       if (waiting) message += "（未送信 " + waiting + "件）";
       tone = "offline";
     } else if (state.syncing && waiting) {
@@ -2663,7 +2664,7 @@
     if (!target) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    alert("オフライン中はこの操作はできません。通信できる場所でもう一度お試しください。\n（支出の追加はオフラインでもできます）");
+    alert("オフライン中はこの操作はできません。通信できる場所でもう一度お試しください。" + (window.KAKEIBO_PERSONAL_MODE === true ? "" : "\n（支出の追加はオフラインでもできます）"));
   }
 
   // 精算済みの月の取込行に、どの月の精算に入るかを添える（運用開始前の月は対象外）。
@@ -4291,13 +4292,23 @@
         id:window.KakeiboOffline.newRequestId(),
         remember:remember
       });
-      offlineStore.enqueue(entry);
+      if (window.KAKEIBO_PERSONAL_MODE === true) {
+        if (isOffline()) throw new Error("個人用家計簿の保存には通信が必要です。");
+        await window.kakeiboDb.addManualTransaction(entry.tx, entry.remember, entry.id);
+      } else {
+        offlineStore.enqueue(entry);
+      }
       document.getElementById("manualExpenseForm").reset();
       splitEditors.manual.setState({ payer:"me", forWhom:"both", mode:"rate", meAmount:null });
       manualMerchantSelectedValue = "";
       hideManualMerchantSuggestions();
       setDefaultEntryDates();
       document.getElementById("manualExpenseDialog").close();
+      if (window.KAKEIBO_PERSONAL_MODE === true) {
+        try { await reloadData(); render(); }
+        catch (error) { console.error(error); alert("支出は保存しましたが、画面の更新に失敗しました。再読み込みしてください。"); }
+        return;
+      }
       rebuildData();
       render();
       var result = await syncPending().catch(function (error) {
