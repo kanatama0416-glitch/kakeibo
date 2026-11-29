@@ -2328,6 +2328,9 @@
     document.getElementById("personalAnalysisVariable").textContent = yen(range.variable);
     document.getElementById("personalCostMonthly").innerHTML = monthRows.join("");
     document.getElementById("personalCostFilter").value = state.personalCostFilter;
+    document.querySelectorAll("[data-personal-cost]").forEach(function (button) {
+      button.setAttribute("aria-pressed", String(button.dataset.personalCost === state.personalCostFilter));
+    });
   }
 
   function renderPersonalAnalysisDetails(months, categories) {
@@ -3979,6 +3982,13 @@
     renderAnalysisChart();
   });
 
+  if (personalMode) document.querySelectorAll("[data-personal-cost]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var select = document.getElementById("personalCostFilter");
+      select.value = button.dataset.personalCost;
+      select.dispatchEvent(new Event("change"));
+    });
+  });
   if (personalMode) document.getElementById("personalCostFilter").addEventListener("change", function (event) {
     state.personalCostFilter = event.target.value;
     state.analysisCategory = null;
