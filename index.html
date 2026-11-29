@@ -150,6 +150,32 @@
     .personal-ledger #personalAnalysisDetailsList .personal-category-accordion[open] .personal-category-summary{background:#faf7fc}
     .personal-ledger #personalAnalysisDetailsList .personal-category-body{border-top:1px solid #ede7f0;background:#f9f6fb}
     @media(max-width:350px){.personal-ledger #personalAnalysisDetailsList .personal-category-summary{grid-template-columns:32px minmax(0,1fr) auto 16px;gap:7px;padding:9px}.personal-ledger .personal-category-pictogram{width:32px;height:32px}.personal-ledger .personal-category-pictogram svg{width:20px;height:20px}.personal-ledger .personal-category-value>b{font-size:15px}}
+
+    /* Compact personal finance edit dialog; keep inputs >=16 CSS px on iOS. */
+    .personal-ledger #personalFinanceDialog{width:min(480px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100dvh - 36px);overflow:hidden;border-radius:20px;color:var(--text)}
+    .personal-ledger #personalFinanceDialog .pf-form{display:flex;flex-direction:column;gap:0;padding:0;max-height:min(85vh,760px);max-height:min(85dvh,760px);overflow:hidden;background:#fff}
+    .personal-ledger #personalFinanceDialog .dialog-head{position:relative;flex:none;top:auto;gap:12px;padding:12px 15px;border-bottom:1px solid #e9e2ed;background:white}
+    .personal-ledger #personalFinanceDialog .dialog-head h3{font-size:18px;line-height:1.35;overflow-wrap:anywhere;min-width:0;color:#302a36}
+    .personal-ledger #personalFinanceDialog .dialog-head button{color:#78518f;background:#f1eaf5;border-radius:12px;font-size:22px;min-width:36px}
+    .personal-ledger #personalFinanceDialog .pf-form-body{overflow-y:auto;overflow-x:hidden;min-height:0;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 15px;display:grid;align-content:start;gap:11px}
+    .personal-ledger #personalFinanceDialog label{display:grid;align-content:start;gap:4px;margin:0;min-width:0;font-size:12px;line-height:1.4;font-weight:700;color:#615969}
+    .personal-ledger #personalFinanceDialog input,.personal-ledger #personalFinanceDialog select,.personal-ledger #personalFinanceDialog textarea{font-family:inherit;font-size:16px!important;line-height:1.25;font-weight:500;color:#332c38;width:100%;min-width:0;max-width:100%;min-height:43px;margin:0;padding:10px;border:1px solid #dfd5e5;border-radius:10px;background:#fff;box-sizing:border-box}
+    .personal-ledger #personalFinanceDialog input[type=date]{height:43px;min-height:43px}
+    .personal-ledger #personalFinanceDialog input:focus,.personal-ledger #personalFinanceDialog select:focus,.personal-ledger #personalFinanceDialog textarea:focus{outline:2px solid #a98ab8;outline-offset:0}
+    .personal-ledger #personalFinanceDialog .pf-tx-context{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#665c70;font-size:13px;padding:10px 12px;border-radius:11px;background:#f4edf8}
+    .personal-ledger #personalFinanceDialog .pf-tx-context strong{font-size:19px;color:#5b3b6c;font-variant-numeric:tabular-nums}
+    .personal-ledger #personalFinanceDialog .pf-edit-section{display:grid;gap:10px;background:#faf7fc;border:1px solid #eee6f1;border-radius:13px;padding:12px}
+    .personal-ledger #personalFinanceDialog .pf-edit-section h4{margin:0 0 2px;font-size:14px;font-weight:800;color:#78518f}
+    .personal-ledger #personalFinanceDialog .pf-edit-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
+    .personal-ledger #personalFinanceDialog .pf-note{margin:0;font-size:11px;line-height:1.5}
+    .personal-ledger #personalFinanceDialog .pf-form-footer{flex:none;padding:10px 15px 13px;border-top:1px solid #e9e2ed;background:#fff}
+    .personal-ledger #personalFinanceDialog .pf-form-footer[hidden]{display:none}
+    .personal-ledger #personalFinanceDialog .pf-form-error:empty{display:none}
+    .personal-ledger #personalFinanceDialog .pf-form-error:not(:empty){margin-bottom:8px}
+    .personal-ledger #personalFinanceDialog .pf-form-actions{display:flex;gap:8px}
+    .personal-ledger #personalFinanceDialog .pf-form-actions button{flex:1;min-width:0;min-height:44px;font-size:15px}
+    .personal-ledger #personalFinanceDialog .pf-edit-section .soft-button{font-size:12px;min-height:40px}
+    @media(max-width:340px){.personal-ledger #personalFinanceDialog .pf-edit-pair{grid-template-columns:1fr}.personal-ledger #personalFinanceDialog .pf-edit-section{padding:10px}}
   </style>
 </head>
 <body>
@@ -847,6 +873,6 @@
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="./boot.js?v=20261129-PERSONAL11"></script>
+  <script src="./boot.js?v=20261129-PERSONAL12"></script>
 </body>
 </html>
