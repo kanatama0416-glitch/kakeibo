@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="manifest" href="./manifest.webmanifest?v=20260927-1508">
-  <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL3">
+  <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL4">
   <style>
     html.personal-ledger{--bg:#f6f1f9;--line:#e8dfed;--green:#78518f;--green-soft:#efe5f5;--shadow:0 8px 26px rgba(75,48,90,.07)}
     .personal-ledger .topbar{background:rgba(246,241,249,.94)}
@@ -324,6 +324,13 @@
           </div>
           <p id="categoryTrendEmpty" class="chart-empty hidden">表示できる費目データがまだありません。</p>
         </article>
+        <section id="personalAnalysisDetails" class="personal-cost-only" aria-label="選択した費目の明細">
+          <div class="analysis-section-head">
+            <div><h3 id="personalAnalysisDetailsTitle" class="section-title">費目の明細</h3><p id="personalAnalysisDetailsSummary" aria-live="polite"></p></div>
+          </div>
+          <div id="personalAnalysisDetailsList" class="ledger-category-list"></div>
+          <p id="personalAnalysisDetailsEmpty" class="chart-card chart-empty hidden">該当する明細はありません。</p>
+        </section>
       </section>
 
       <section class="screen money-screen" data-screen="money">
@@ -717,6 +724,6 @@
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="./boot.js?v=20261129-PERSONAL3"></script>
+  <script src="./boot.js?v=20261129-PERSONAL4"></script>
 </body>
 </html>
