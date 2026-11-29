@@ -3407,14 +3407,9 @@
     var fab = document.querySelector(".fab");
     var navHeight = 0;
 
+    // Keep the bottom navigation CSS-fixed; scroll-driven top updates flicker on iOS.
     if (nav) {
-      nav.style.position = "absolute";
-      nav.style.bottom = "auto";
       navHeight = nav.offsetHeight || 64;
-      nav.style.top = Math.max(
-        0,
-        pageTop + viewportHeight - navHeight - shellPageTop
-      ) + "px";
     }
 
     if (fab) {
