@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="manifest" href="./manifest.webmanifest?v=20260927-1508">
-  <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL5">
+  <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL6">
   <style>
     html.personal-ledger{--bg:#f6f1f9;--line:#e8dfed;--green:#78518f;--green-soft:#efe5f5;--shadow:0 8px 26px rgba(75,48,90,.07)}
     .personal-ledger .topbar{background:rgba(246,241,249,.94)}
@@ -45,6 +45,25 @@
     .personal-ledger .personal-analysis-amount{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:18px;font-weight:900}
     .personal-ledger .personal-analysis-tx-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted,#777);font-size:12px;font-variant-numeric:tabular-nums}
     .personal-ledger .personal-analysis-edit{color:#78518f;white-space:nowrap;font-weight:700}
+        .personal-ledger .personal-category-accordion{background:#f0edf3;border:1px solid #e9e3ed;border-radius:20px;overflow:hidden}
+    .personal-ledger .personal-category-summary{display:grid;grid-template-columns:38px minmax(0,1fr) auto 24px;align-items:center;gap:10px;padding:15px 13px;cursor:pointer;list-style:none}
+    .personal-ledger .personal-category-summary::-webkit-details-marker{display:none}
+    .personal-ledger .personal-category-summary>strong{font-size:14px;overflow-wrap:anywhere}
+    .personal-ledger .personal-category-summary>b{background:#fff;border-radius:9px;padding:9px 10px;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .personal-ledger .personal-category-icon{display:grid;place-items:center;background:#fff;border-radius:10px;width:38px;height:38px;font-size:21px}
+    .personal-ledger .personal-category-chevron{display:grid;place-items:center;width:24px;height:24px;background:#9874a5;border-radius:50%}
+    .personal-ledger .personal-category-chevron:after{content:"";width:7px;height:7px;border-right:2px solid white;border-bottom:2px solid white;transform:translateY(-2px) rotate(45deg)}
+    .personal-ledger .personal-category-accordion[open] .personal-category-chevron:after{transform:translateY(2px) rotate(225deg)}
+    .personal-ledger .personal-category-body{border-top:1px dashed #d6ccd9;padding:10px 12px 13px;display:grid;gap:9px}
+    .personal-ledger .personal-merchant-card{background:#fff;border-radius:13px;padding:13px;display:grid;gap:9px;min-width:0}
+    .personal-ledger .personal-merchant-count{justify-self:start;border:1px solid #e5e0e8;border-radius:999px;padding:1px 9px;color:var(--muted);font-size:11px}
+    .personal-ledger .personal-merchant-items{border-top:1px dashed #ddd4e1}
+    .personal-ledger .personal-merchant-item{display:grid;grid-template-columns:1fr auto 10px;gap:10px;align-items:center;width:100%;border:0;border-bottom:1px solid #f0edf2;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:left;padding:12px 0}
+    .personal-ledger .personal-merchant-item:last-child{border-bottom:0;padding-bottom:2px}
+    .personal-ledger .personal-merchant-item>span:last-child{color:#78518f;font-weight:800}
+    .personal-ledger .personal-cost-segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;border:1px solid #d5c3df;border-radius:999px;background:#f2eaf7;gap:2px;margin:12px 0 16px}
+    .personal-ledger .personal-cost-segments button{border:0;background:transparent;border-radius:999px;color:#78518f;font:inherit;font-size:13px;font-weight:800;padding:11px 2px;white-space:nowrap}
+    .personal-ledger .personal-cost-segments button[aria-pressed="true"]{background:#d9c2e4;color:#4e3260;box-shadow:0 3px 10px #78518f20}
         #personalPinPanel .auth-actions{margin-top:12px}
   </style>
 </head>
@@ -309,7 +328,7 @@
             <div id="personalCostMonthly"></div>
             <p class="personal-cost-note">固定費：家賃・光熱費・通信／サブスク・税金／社会保険・保険料・登録した定期支出。その他は変動費。</p>
           </article>
-          <label class="personal-cost-filter" for="personalCostFilter"><span>使い道・費目の絞り込み</span><select id="personalCostFilter"><option value="all">すべて</option><option value="fixed">固定費</option><option value="variable">変動費</option></select></label>
+          <select id="personalCostFilter" hidden aria-label="費目の絞り込み"><option value="all">すべて</option><option value="fixed">固定費</option><option value="variable">固定費以外</option></select><div class="personal-cost-segments" role="group" aria-label="支出区分"><button type="button" data-personal-cost="all" aria-pressed="true">すべて</button><button type="button" data-personal-cost="fixed" aria-pressed="false">固定費</button><button type="button" data-personal-cost="variable" aria-pressed="false">固定費以外</button></div>
         </section>
         <h3 class="section-title">月別の使い道</h3>
         <article class="chart-card analysis-chart-card">
@@ -737,6 +756,6 @@
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="./boot.js?v=20261129-PERSONAL5-NAVFIX1"></script>
+  <script src="./boot.js?v=20261129-PERSONAL6"></script>
 </body>
 </html>
