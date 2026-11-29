@@ -83,6 +83,7 @@
   var env = ENVIRONMENTS[mode === "personal" ? "production" : mode];
   window.KAKEIBO_PERSONAL_MODE = mode === "personal";
   window.KAKEIBO_TEST_MODE = mode === "test";
+  if (mode === "personal") env = Object.assign({}, env, {scripts:env.scripts.slice(0,-1).concat(["./personal-finance.js?v=" + VERSION, env.scripts[env.scripts.length-1]])});
   if (mode === "test") {
     applyTestModeScreen(env);
     show("personalLedgerLink", false);
