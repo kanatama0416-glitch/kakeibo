@@ -2330,6 +2330,35 @@
     document.getElementById("personalCostFilter").value = state.personalCostFilter;
   }
 
+  function renderPersonalAnalysisDetails(months, categories) {
+    var section = document.getElementById("personalAnalysisDetails");
+    if (!section) return;
+    var list = document.getElementById("personalAnalysisDetailsList");
+    var heading = document.getElementById("personalAnalysisDetailsTitle");
+    var summary = document.getElementById("personalAnalysisDetailsSummary");
+    var api = window.KakeiboCategoryView;
+    var category = categories.indexOf(state.analysisCategory) !== -1 ? state.analysisCategory : "";
+    var transactions = state.data.transactions.filter(function (tx) {
+      return state.personalCostFilter === "all" || api.personalCostType(tx) === state.personalCostFilter;
+    });
+    var result = api.summarize(transactions, {
+      category:category, startMonth:months[0], endMonth:months[months.length - 1], personal:true
+    });
+    heading.textContent = category ? category + "の明細" : "費目の明細";
+    summary.textContent = result.count + "件 ・ " + yen(result.total);
+    list.innerHTML = result.months.map(function (group) {
+      return '<section class="ledger-category-month">' +
+        '<div class="ledger-category-month-head"><h4>' + escapeHtml(fullMonthLabel(group.month)) + '</h4>' +
+        '<span>' + group.count + '件 ・ <strong>' + yen(group.total) + '</strong></span></div>' +
+        '<div class="transaction-list">' + group.transactions.map(ledgerTxRow).join("") + '</div>' +
+        '</section>';
+    }).join("");
+    document.getElementById("personalAnalysisDetailsEmpty").classList.toggle("hidden", result.count > 0);
+    list.querySelectorAll("[data-edit-tx]").forEach(function (button) {
+      button.onclick = function () { openTransactionEditor(Number(button.getAttribute("data-edit-tx")), "edit"); };
+    });
+  }
+
   function renderAnalysisChart() {
     syncAnalysisRangeControls();
     var months = analysisMonths();
@@ -2356,6 +2385,7 @@
 
     var colorMap = categoryColorMap(categories);
     renderCategoryTrend(rows, categories, colorMap);
+    if (personalMode) renderPersonalAnalysisDetails(months, categories);
     var totalsByMonth = rows.map(function (row) {
       return Object.keys(row.totals).reduce(function (sum,key) {
         return sum + Number(row.totals[key] || 0);
