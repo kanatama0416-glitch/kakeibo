@@ -20,7 +20,6 @@
     .personal-ledger .email-login-form input:focus,.personal-ledger .carryover-input-wrap:focus-within{border-color:#ad92bb;box-shadow:0 0 0 3px rgba(120,81,143,.1)}
     .personal-ledger .audit-action.add{background:#efe5f5;color:#78518f}
     .personal-ledger #importReminderCard,.personal-ledger #paymentDueCard,.personal-ledger .latest-import-action{display:none!important}
-    .personal-ledger #monthlyShareTitle,.personal-ledger #monthlyShareTitle + .split-card{display:none!important}
     .personal-cost-only{display:none}
     .personal-ledger .personal-cost-only{display:block}
     .personal-ledger .personal-cost-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
@@ -274,7 +273,7 @@
           </div>
           <strong id="paymentDueAmount" class="payment-due-amount">—</strong>
           <p id="paymentDueDirection" class="payment-due-direction">読み込み中…</p>
-          <p id="paymentDueMeta" class="payment-due-meta">データを読み込んでいます。</p>
+          <p id="paymentDueMeta" class="payment-due-meta hidden"></p>
           <button id="payCurrentSettlementButton" class="payment-paid-button" type="button" data-online-only>払ったよー</button>
           <button id="undoPaymentButton" class="payment-undo-button hidden" type="button" data-online-only>支払いを取り消す</button>
         </article>
@@ -288,7 +287,7 @@
           <span class="settlement-amount-label">現在の精算見込み</span>
           <h2 id="settlementAmount">—</h2>
           <div class="settlement-direction" id="settlementDirection">読み込み中…</div>
-          <p id="settlementNote" class="settlement-note">データを読み込んでいます。</p>
+          <p id="settlementNote" class="settlement-note hidden"></p>
           <p id="personalFinanceHomeNet" class="settlement-note personal-cost-only" aria-live="polite"></p>
           <img class="content-mascot home-coin-mascot" src="./assets/mascot-home-money.webp?v=20261003-NOLINE1" alt="" aria-hidden="true">
           <button class="white-button" type="button" data-open="breakdownDialog">内訳を見る</button>
@@ -312,13 +311,6 @@
             <small id="remainingDebt">残り —</small>
           </article>
         </div>
-
-        <h3 class="section-title" id="monthlyShareTitle">負担</h3>
-        <article class="split-card">
-          <div><span>にゃち</span><strong id="myShare">—</strong></div>
-          <span class="swap">↔</span>
-          <div><span>うー</span><strong id="partnerShare">—</strong></div>
-        </article>
 
         <div class="section-head">
           <h3 class="section-title" id="usageTitle">使い道</h3>
