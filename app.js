@@ -2862,6 +2862,8 @@
 
     card.classList.toggle("paid", isPaid);
     status.classList.remove("unpaid", "paid", "none");
+    var paymentMeta = document.getElementById("paymentDueMeta");
+    paymentMeta.classList.remove("hidden");
 
     var hasRepaymentToSettle = !!(sourceSummary && Number(sourceSummary.monthlyRepayment || 0) > 0);
 
@@ -2893,12 +2895,8 @@
     } else {
       status.classList.add("unpaid");
       status.textContent = "未払い";
-      document.getElementById("paymentDueMeta").textContent =
-        monthLabel(sourceMonth) + "分を" + monthLabel(paymentMonth) + "末に精算します。精算後に届いた" +
-        monthLabel(sourceMonth) + "分の明細は、翌月の精算に入ります。" +
-        (sourceSummary && sourceSummary.monthlyRepayment
-          ? " 返済 " + yen(sourceSummary.monthlyRepayment) + " を含みます。"
-          : "");
+      paymentMeta.textContent = "";
+      paymentMeta.classList.add("hidden");
       payButton.classList.remove("hidden");
       payButton.disabled = false;
       payButton.textContent = "払ったよー";
@@ -2921,20 +2919,22 @@
     document.getElementById("breakdownTitle").textContent = selectedMonthLabel + "分の精算内訳";
     document.getElementById("settlementTiming").textContent =
       fullMonthLabel(state.currentMonth) + "末に精算";
-    document.getElementById("settlementNote").textContent =
-      monthPeriodLabel(state.currentMonth) + "に使った共同支出・立替・返済・繰越を集計しています。" +
-      (summary.lateTransactions.length
-        ? "前月までの精算後に追加された " + summary.lateTransactions.length + "件も含みます。"
-        : "");
+    var settlementNote = document.getElementById("settlementNote");
+    settlementNote.textContent = "";
+    settlementNote.classList.toggle("hidden", !personalMode);
     document.getElementById("monthlyTotalTitle").textContent = selectedMonthLabel + "分の生活費";
     document.getElementById("monthlyRepaymentTitle").textContent = selectedMonthLabel + "分の返済";
-    document.getElementById("monthlyShareTitle").textContent = selectedMonthLabel + "分の負担";
+    // Remove the former share card even when an older cached HTML is loaded.
+    var oldShareTitle = document.getElementById("monthlyShareTitle");
+    if (oldShareTitle) {
+      var oldShareCard = oldShareTitle.nextElementSibling;
+      if (oldShareCard && oldShareCard.classList.contains("split-card")) oldShareCard.remove();
+      oldShareTitle.remove();
+    }
     document.getElementById("monthlySpendingTitle").textContent = selectedMonthLabel + "分の支出";
 
     var personalTotal = personalMode ? confirmedSpending(summary.monthTransactions).reduce(function (sum, tx) { return sum + Number(tx.amount || 0); }, 0) : 0;
     document.getElementById("monthlyTotal").textContent = yen(personalMode ? personalTotal : summary.total);
-    document.getElementById("myShare").textContent = yen(summary.myShare);
-    document.getElementById("partnerShare").textContent = yen(summary.partnerShare);
     document.getElementById("monthlyRepayment").textContent = yen(summary.monthlyRepayment);
     document.getElementById("remainingDebt").textContent = "残り " + yen(summary.plan.remaining_amount);
     document.getElementById("debtRemaining").textContent = yen(summary.plan.remaining_amount);
