@@ -3118,7 +3118,7 @@
 
     renderHomeCategoryChart(summary);
     renderAnalysisChart();
-    if (personalMode && window.KakeiboPersonalFinance) window.KakeiboPersonalFinance.setTransactions(state.data.transactions, state.currentMonth);
+    if (personalMode && window.KakeiboPersonalFinance) window.KakeiboPersonalFinance.setTransactions(state.data.transactions, state.currentMonth, state.data.categories);
 
     var carryoverNet = Number(summary.carryInLiving || 0) - Number(summary.livingCarryOut || 0);
     var livingBreakdownDirection = summary.sharedDiff === 0
@@ -4745,6 +4745,7 @@
     pendingCount: pendingCount,
     clearOfflineData: clearOfflineData
   };
+  if(personalMode)window.KakeiboApp.refreshPersonalData=refreshPersonalData;
 })();
 
 
