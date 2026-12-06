@@ -3,7 +3,7 @@
 (function () {
   "use strict";
 
-  var VERSION = "20261201-HOME1";
+  var VERSION = "20261207-PERSONAL3";
 
   // 画面に依存しない計算・判定（単体テストあり）。app.js より先に読み込む。
   var LOGIC_SCRIPTS = ["./lib/core.js", "./lib/settlement.js", "./lib/split.js", "./lib/card-import.js", "./lib/category-view.js", "./lib/offline.js", "./lib/recurring.js", "./lib/move-expense.js"].map(function (src) {
@@ -130,7 +130,7 @@
       .catch(function (error) { console.warn("オフライン用の保存を準備できませんでした。", error); });
   }
 
-  loadInOrder(env.scripts)
+  loadInOrder(mode === "personal" ? env.scripts.flatMap(function(src){return src.indexOf("./auth.js?")===0 ? ["./lib/personal-business.js?v="+VERSION,"./personal-finance.js?v="+VERSION,src] : [src];}) : env.scripts)
     .then(function () {
       registerServiceWorker();
       if (env.startApp) return window.KakeiboApp.start();
