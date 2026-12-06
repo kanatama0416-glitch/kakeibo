@@ -204,7 +204,7 @@ function editTx(id,initial,recurringKey,activityContext){
    return "保存済み：精算予定 "+yen(amount)+" ／ 自己負担 "+yen(n(t.amount)-amount);
  });
  function preview(){var x=num("pfQuickExpected");dialog.querySelector("#pfQuickBalance").textContent=x>=0&&x<=n(t.amount)?yen(n(t.amount)-x):"—";dialog.querySelector("#pfEntryStatus").textContent=x===planned&&val("pfQuickCategory").trim()===(v.activityCategory||t.category_name||"")?(stored?"登録済み：精算予定 "+yen(planned)+" ／ 入金済 "+yen(actual):"未登録"):"未保存の変更があります";}
- dialog.querySelector("#pfQuickExpected").addEventListener("input",preview);dialog.querySelector("#pfQuickCategory").addEventListener("input",preview);
+ ["pfQuickExpected","pfQuickCategory"].forEach(function(k){var field=dialog.querySelector("#"+k);field.addEventListener("input",preview);field.addEventListener("change",preview);});
  dialog.querySelector("#pfQuickAdvanced").onclick=function(){var x=num("pfQuickExpected"), draft=Object.assign({},v,{expected:x,activityCategory:val("pfQuickCategory")});if(x>0&&draft.activity==="none")draft.activity="review";if(x===0)draft.activity="none";editTxAdvanced(id,[draft],recurringKey,activityContext);};
 }
 function editTxAdvanced(id,initial,recurringKey,activityContext){
