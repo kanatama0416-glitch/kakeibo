@@ -1,0 +1,39 @@
+name: Personal business browser regression
+on:
+  push:
+    branches: ["personal-business-browser-test", "main"]
+  pull_request:
+    paths:
+      - "personal-finance.js"
+      - "lib/personal-business.js"
+      - "app.js"
+      - "boot.js"
+      - "test/personal-browser*"
+      - ".github/workflows/personal-browser-test.yml"
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run real Chrome personal workflow regression
+        run: |
+          python3 -m http.server 8765 > /tmp/kakeibo-http.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/test/personal-browser.html >/dev/null; then break; fi
+            sleep 1
+          done
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=390,844 --virtual-time-budget=30000 --dump-dom http://127.0.0.1:8765/test/personal-browser.html > /tmp/personal-browser-result.html 2>/tmp/personal-browser-chrome.log
+          python3 - <<'PY'
+          import re, html
+          s=open('/tmp/personal-browser-result.html').read()
+          m=re.search(r'<pre id="result">(.*?)</pre>', s, re.S)
+          result=html.unescape(m.group(1)) if m else 'No result element'
+          print(result)
+          if not result.startswith('TEST_PASS'):
+              print(open('/tmp/personal-browser-chrome.log').read()[-3000:])
+              raise SystemExit(1)
+          PY
