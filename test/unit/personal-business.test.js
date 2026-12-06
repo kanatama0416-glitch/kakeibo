@@ -1,0 +1,39 @@
+const test=require("node:test"), assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const C=require("../../lib/personal-business.js");
+const t=(id,date,amount,scope="mine")=>({id,date,amount,scope,status:amount<0?"refunded":"confirmed",merchant_name:"Test"});
+const part=(id,amount,extra={})=>({id,amount,expected:0,activity:"none",tax:"private",percent:100,...extra});
+const tx=(id,parts)=>({id:"tx:"+id,kind:"transaction",transaction_id:id,payload:{parts}});
+const batch=(id,date,type,items)=>({id,kind:"batch",payload:{date,type,items}});
+test("split allocation validates and prevents double counting",()=>{
+ const p=[part("a",50000,{expected:50000,activity:"advance",tax:"advance"}),part("b",15000,{tax:"business",percent:40,memo:"area",account:"地代家賃"})];
+ C.validateParts(65000,p,[]);
+ const xs=C.entries([t(1,"2026-12-01",65000),t(2,"2026-12-01",9000,"shared")],[tx(1,p),tx(2,[part("a",9000,{tax:"business"})])]);
+ assert.equal(xs.length,2);assert.equal(C.expense(xs[0]),0);assert.equal(C.expense(xs[1]),6000);
+ assert.throws(()=>C.validateParts(65001,p,[]));assert.throws(()=>C.validateParts(50000,[part("a",50000,{expected:50000,activity:"advance",tax:"business"})],[]));
+});
+test("partial payments and year-crossing balances",()=>{
+ const records=[tx(1,[part("a",50000,{expected:50000,activity:"advance",tax:"advance"})]),batch("a","2026-12-10","application",[{key:"1:a",amount:50000}]),batch("b","2026-12-20","payment",[{key:"1:a",amount:20000}]),batch("c","2027-01-20","payment",[{key:"1:a",amount:10000}])];
+ const xs=C.entries([t(1,"2026-12-01",50000)],records);assert.equal(xs[0].status,"partial");assert.equal(xs[0].remaining,20000);
+ const a=C.annual(xs,records,2026),b=C.annual(xs,records,2027);assert.deepEqual([a.opening,a.added,a.settled,a.closing],[0,50000,20000,30000]);assert.deepEqual([b.opening,b.added,b.settled,b.closing],[30000,0,10000,20000]);assert.equal(a.biz,0);assert.equal(a.expense,0);
+ assert.throws(()=>C.validateBatch([{key:"1:a",amount:20001}],xs,"payment","2027-02-01"));assert.throws(()=>C.validateParts(50000,[part("b",50000)],xs));
+});
+test("legacy reimbursement retained, subsidy income separate, refund reduces expenses",()=>{
+ const ts=[t(1,"2026-06-01",5000),t(2,"2026-06-02",10000),t(3,"2026-06-03",-1000)];
+ const rs=[{id:"tx:1",kind:"transaction",transaction_id:1,payload:{activity:"advance",tax:"advance",expected:5000,received:5000,receivedDate:"2026-06-30",percent:100}},tx(2,[part("a",10000,{activity:"subsidy",expected:6000,tax:"business",subsidyType:"business",account:"消耗品費"})]),tx(3,[part("a",-1000,{tax:"business",account:"消耗品費"})]),batch("p","2026-06-30","payment",[{key:"2:a",amount:6000}])];
+ const xs=C.entries(ts,rs),a=C.annual(xs,rs,2026);assert.equal(xs[0].status,"paid");assert.equal(a.closing,0);assert.equal(a.subsidy,6000);assert.equal(a.expense,9000);assert.equal(a.profit,-3000);
+});
+test("payment date, accrual date, social deductions and uncertain subsidy",()=>{
+ const ts=[t(1,"2026-12-30",2000),t(2,"2026-12-30",5000),t(3,"2026-12-30",1000)];
+ const rs=[tx(1,[part("a",2000,{tax:"social",paidDate:"2027-01-02"})]),tx(2,[part("a",5000,{activity:"advance",tax:"advance",expected:5000,paidDate:"2027-01-02"})]),tx(3,[part("a",1000,{activity:"subsidy",expected:1000,tax:"review"})]),batch("p","2027-01-10","payment",[{key:"3:a",amount:1000}]),{kind:"income",payload:{type:"business",amount:30000,accrualDate:"2026-12-31",date:"2027-01-10"}}];
+ const xs=C.entries(ts,rs),a=C.annual(xs,rs,2026),b=C.annual(xs,rs,2027);assert.equal(a.biz,30000);assert.equal(a.deductions.social,0);assert.equal(b.deductions.social,2000);assert.equal(a.added,0);assert.equal(b.added,5000);assert.equal(b.subsidies.review,1000);assert.equal(b.biz,0);
+});
+test("month plans and matching",()=>{assert.deepEqual(C.months("2026-12","2027-02"),["2026-12","2027-01","2027-02"]);assert.equal(C.plannedDate("2028-02",31),"2028-02-29");assert.equal(C.matches(t(1,"2026-12-02",400),{title:"Test",amount:400},"2026-12"),true);assert.equal(C.matches(t(1,"2026-12-02",400,"shared"),{title:"Test",amount:400},"2026-12"),false);});
+test("personal module syntax, isolation and actual loader",()=>{
+ const read=(p)=>fs.readFileSync(path.join(__dirname,"../..",p),"utf8");
+ const code=read("personal-finance.js");new vm.Script(code);new vm.Script(read("app.js"));new vm.Script(read("boot.js"));
+ vm.runInNewContext(code,{window:{KAKEIBO_PERSONAL_MODE:false}}); // no document or DB: must not touch shared app.
+ assert.ok(read("boot.js").includes('"./personal-finance.js?v="+VERSION'));
+ assert.ok(read(".github/workflows/pages.yml").includes("app.js personal-finance.js"));
+ assert.ok(!read("app.js").includes("// Personal finance workspace (personal mode only)."));
+ assert.ok(read("index.html").includes("boot.js?v=20261207-PERSONAL3"));
+});
