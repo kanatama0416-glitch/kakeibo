@@ -11,7 +11,7 @@
   var txs = [], records = [], loaded = false, loading = false, error = "", epoch = 0, tab = "overview";
   var now = new Date(), calendarYear = now.getFullYear(), fiscalYear = calendarYear - (now.getMonth() < 3 ? 1 : 0), activityMonth="", homeMonth="";
   var taxLabels = {private:"個人支出",business:"事業経費",social:"社会保険料控除",medical:"医療費控除候補",other:"その他所得控除候補",advance:"立替精算",review:"要確認"};
-  var statusLabels = {unsubmitted:"未申請",submitted:"申請済み",paid:"入金済み"};
+  var statusLabels = {unsubmitted:"未申請",submitted:"申請済み",partial:"一部入金",paid:"精算済み",rejected:"却下"};
   var receiptLabels = {missing:"未取得",saved:"別途保存済み",notneeded:"不要"};
   var activityLabels = {none:"対象外",advance:"立替精算",subsidy:"経費補助収入",review:"方式要確認"};
   function e(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (x) {return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[x];}); }
@@ -55,7 +55,7 @@
     if(dialog.open)return;
     var title='<div class="pf-heading"><h2>事業管理</h2><p>協力隊活動経費と確定申告の準備</p></div>';
     if(!loaded){root.innerHTML=title+'<p class="pf-note">'+e(error||"読み込み中…")+'</p>'+(error?'<button class="soft-button" data-pf-action="reload">再読み込み</button>':"");return;}
-    var tabs={overview:"概要",activity:"立替・活動経費",income:"事業収入",expenses:"事業経費",tax:"確定申告",docs:"証憑",review:"要確認"};
+    var tabs={overview:"概要",activity:"立替・活動経費",income:"事業収支",tax:"確定申告",docs:"証憑",review:"要確認"};
     var html=title+'<div class="pf-tabs">'+Object.keys(tabs).map(function(k){return '<button type="button" data-pf-action="tab" data-id="'+k+'" aria-pressed="'+(tab===k)+'">'+tabs[k]+'</button>';}).join("")+'</div>';
     if(error)html+='<p class="pf-note">'+e(error)+'</p>';
     if(tab==="overview"){
@@ -63,7 +63,8 @@
       html+='<div class="pf-toolbar"><strong>申告年</strong>'+periodSelect("pfCalendar",calendarYear)+'</div><div class="pf-toolbar"><strong>活動経費年度</strong>'+periodSelect("pfFiscal",fiscalYear)+'</div><div class="pf-grid">'+card("事業収入・補助収入",inc+sub)+card("事業経費候補",exp)+card("事業所得概算",inc+sub-exp)+card("年度内の未精算予定",outstanding)+'</div><p class="pf-note">税務集計は暦年、活動経費は会計年度。所得は入金日基準の概算です。</p>';
     }else if(tab==="income"){
       html+='<div class="pf-toolbar"><strong>申告年</strong>'+periodSelect("pfCalendar",calendarYear)+'</div><div class="pf-toolbar"><h3>収入</h3><button class="soft-button" data-pf-action="income">＋ 収入</button></div>'+incomeEntries().map(function(r){var p=data(r);return line(p.title,p.date+" ・ "+({business:"事業収入",salary:"給与",other:"その他"}[p.type]),yen(p.amount),"income",r.id);}).join("");
-    }else if(tab==="expenses"){
+    }
+    if(tab==="income"){
       var el=taxEntries().filter(function(t){return info(t).tax==="business";});html+='<div class="pf-toolbar"><strong>申告年</strong>'+periodSelect("pfCalendar",calendarYear)+'</div><div class="pf-grid">'+card("事業経費候補",sums(el,business))+'</div><div class="pf-toolbar"><h3>事業経費明細</h3><button class="soft-button" data-pf-action="pick">＋ 明細を選ぶ</button></div>'+(el.map(txLine).join("")||'<p class="pf-note">事業経費の登録はありません。</p>');
     }else if(tab==="activity"){
       var list=activityEntries(),spent=sums(list,function(t){return t.amount;}),expected=sums(list,function(t){return info(t).expected;}),received=sums(list,function(t){return info(t).received;});
@@ -110,12 +111,12 @@
   function editTx(txId){
     var t=txs.find(function(t){return String(t.id)===String(txId);});if(!t)return;
     var p=info(t);
-    var body='<p class="pf-note">'+e(t.date)+" ・ "+yen(t.amount)+'</p>'+select("pfActivity","活動経費の扱い",activityLabels,p.activity||"none")+input("pfCategory","活動経費の費目","text",p.activityCategory||t.category_name||"")+select("pfStatus","精算状況",statusLabels,p.status||"unsubmitted")+input("pfExpected","支給予定額（円）","number",p.expected||0,'min="0" step="1" required')+input("pfReceived","実際の支給額（円）","number",p.received||0,'min="0" step="1" required')+input("pfReceivedDate","入金日","date",p.receivedDate||"")+select("pfTax","確定申告の区分",taxLabels,p.tax||"review")+input("pfPercent","事業利用割合（%）","number",p.percent==null?100:p.percent,'min="0" max="100" step="1" required')+select("pfReceipt","領収書の状況",receiptLabels,p.receipt||"missing")+input("pfMemo","用途・按分根拠・備考","text",p.memo||"")+'<button type="button" class="soft-button" id="pfAttach">領収書・証明書を添付（先に区分を保存）</button><p class="pf-note">立替精算は事業経費に重複計上しません。候補の区分は確認してから保存してください。</p>';
+    var body='<p class="pf-note">'+e(t.date)+" ・ "+yen(t.amount)+'</p>'+select("pfActivity","活動経費の扱い",activityLabels,p.activity||"none")+input("pfCategory","活動経費の費目","text",p.activityCategory||t.category_name||"")+select("pfStatus","精算状況",statusLabels,p.status||"unsubmitted")+input("pfExpected","支給予定額（円）","number",p.expected||0,'min="0" step="1" required')+input("pfReceived","実際の支給額（円）","number",p.received||0,'min="0" step="1" required')+input("pfReceivedDate","入金日","date",p.receivedDate||"")+input("pfSubmittedDate","申請日","date",p.submittedDate||"")+input("pfAccount","勘定科目","text",p.account||"")+select("pfTax","確定申告の区分",taxLabels,p.tax||"review")+input("pfPercent","事業利用割合（%）","number",p.percent==null?100:p.percent,'min="0" max="100" step="1" required')+select("pfReceipt","領収書の状況",receiptLabels,p.receipt||"missing")+input("pfMemo","用途・按分根拠・備考","text",p.memo||"")+'<button type="button" class="soft-button" id="pfAttach">領収書・証明書を添付（先に区分を保存）</button><p class="pf-note">立替精算は事業経費に重複計上しません。候補の区分は確認してから保存してください。</p>';
     openForm(t.merchant_name||"明細",body,async function(){
       var activity=value("pfActivity"),tax=value("pfTax"),received=number("pfReceived"),receivedDate=value("pfReceivedDate");
       if(received>0&&!receivedDate)throw Error("実際の支給額を入力した場合は入金日が必要です。");
       if(activity==="advance"&&tax==="business")throw Error("立替精算と事業経費を重複登録できません。");
-      await save({id:"tx:"+t.id,kind:"transaction",transaction_id:t.id,payload:{activity:activity,activityCategory:value("pfCategory"),status:value("pfStatus"),expected:activity==="none"?0:number("pfExpected"),received:activity==="none"?0:received,receivedDate:activity==="none"?"":receivedDate,tax:tax,percent:number("pfPercent"),receipt:value("pfReceipt"),memo:value("pfMemo")}});
+      await save({id:"tx:"+t.id,kind:"transaction",transaction_id:t.id,payload:Object.assign({},p,{submittedDate:value("pfSubmittedDate"),account:value("pfAccount"),activity:activity,activityCategory:value("pfCategory"),status:value("pfStatus"),expected:activity==="none"?0:number("pfExpected"),received:activity==="none"?0:received,receivedDate:activity==="none"?"":receivedDate,tax:tax,percent:number("pfPercent"),receipt:value("pfReceipt"),memo:value("pfMemo")})});
     });
     dialog.querySelector("#pfAttach").onclick=function(){editDocument(null,t.id);};
   }
@@ -145,8 +146,8 @@
   function csvCell(v){var s=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(s)&&typeof v!=="number")s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
   function exportCsv(){
     var activity=tab==="activity",list=activity?activityEntries().filter(function(t){return !activityMonth||String(t.date||"").slice(0,7)===activityMonth;}):taxEntries().filter(function(t){return !!info(t).tax&&info(t).tax!=="private";});
-    var rows=[["種別","日付","利用先・内容","費目","支払額","活動区分","精算状況","支給予定","支給額","入金日","税務区分","事業割合","事業経費候補","領収書","備考"]];
-    list.forEach(function(t){var p=info(t);rows.push(["支出",t.date,t.merchant_name,t.category_name,n(t.amount),activityLabels[p.activity]||"",statusLabels[p.status]||"",n(p.expected),n(p.received),p.receivedDate||"",taxLabels[p.tax]||"",n(p.percent),business(t),receiptLabels[p.receipt]||"",p.memo||""]);});
+    var rows=[["種別","日付","利用先・内容","費目","支払額","活動区分","精算状況","支給予定","支給額","入金日","税務区分","事業割合","事業経費候補","領収書","備考","申請日","勘定科目"]];
+    list.forEach(function(t){var p=info(t);rows.push(["支出",t.date,t.merchant_name,t.category_name,n(t.amount),activityLabels[p.activity]||"",statusLabels[p.status]||"",n(p.expected),n(p.received),p.receivedDate||"",taxLabels[p.tax]||"",n(p.percent),business(t),receiptLabels[p.receipt]||"",p.memo||"",p.submittedDate||"",p.account||""]);});
     if(!activity)incomeEntries().forEach(function(r){var p=data(r);rows.push(["収入",p.date,p.title,p.type,n(p.amount),"","","","","","","","","",p.memo||""]);});
     download(new Blob(["\ufeff"+rows.map(function(r){return r.map(csvCell).join(",");}).join("\r\n")],{type:"text/csv;charset=utf-8"}),(activity?(activityMonth||fiscalYear+"年度")+"_活動経費":calendarYear+"年_確定申告")+".csv");
   }
