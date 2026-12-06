@@ -23,6 +23,16 @@ try{
  assert(!$("#personalFinanceHomeNet .pf-metric"),"no nested home metric cards");
  const homeAmount=$("#personalFinanceHomeNet .pf-stat strong");assert(getComputedStyle(homeAmount).color==="rgb(255, 255, 255)"&&homeAmount.getBoundingClientRect().height>0,"home amount visible in white");
  await window.KakeiboPersonalFinance.edit(1);
+ set("pfQuickExpected",50000);set("pfQuickCategory","住居費");
+ assert($("#pfQuickBalance").textContent==="¥15,000","simple entry calculates self burden");
+ assert($("#pfEntryStatus").textContent.includes("未保存"),"unsaved state displayed");
+ await save("quick reimbursement");
+ assert(record("tx:1").payload.parts[0].expected===50000,"quick amount stored without tax decision");
+ assert(record("tx:1").payload.parts[0].tax==="review","tax remains unconfirmed");
+ assert($("#pfSavedNotice").textContent.includes("保存済み"),"confirmed save feedback");
+ await window.KakeiboPersonalFinance.edit(1);
+ assert($("#pfQuickExpected").value==="50000"&&$("#pfEntryStatus").textContent.includes("登録済み"),"reopening shows persisted amount");
+ click("#pfQuickAdvanced");
  set("p0amount",50000);set("p0activity","advance");set("p0tax","advance");set("p0expected",50000);set("p0category","住居費");
  click("#pfAddPart");set("p1tax","private");set("p1amount",15000);
  await save("split");
@@ -38,6 +48,7 @@ try{
  assert($("#personalFinance details[data-section='立替金台帳']").open,"expanded tax details persist across year change");
  assert($("#personalFinance").innerText.includes("20,000"),"2027 closing balance");
  await window.KakeiboPersonalFinance.edit(2);
+ click("#pfQuickAdvanced");
  set("p0tax","business");set("p0account","消耗品費");set("p0percent",50);set("p0memo","半分は業務用途");
  await save("business expense");
  assert(record("tx:2").payload.parts[0].percent===50,"business expense allocation stored");
