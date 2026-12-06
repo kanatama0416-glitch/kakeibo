@@ -175,7 +175,53 @@
     .personal-ledger #personalFinanceDialog .pf-form-actions button{flex:1;min-width:0;min-height:44px;font-size:15px}
     .personal-ledger #personalFinanceDialog .pf-edit-section .soft-button{font-size:12px;min-height:40px}
     @media(max-width:340px){.personal-ledger #personalFinanceDialog .pf-edit-pair{grid-template-columns:1fr}.personal-ledger #personalFinanceDialog .pf-edit-section{padding:10px}}
-  </style>
+  
+    /* Personal ledger: flat, readable finance rows; no nested cards in the hero. */
+    .personal-ledger #personalFinanceHomeNet{width:100%;max-width:none!important;margin:14px 0 0!important;color:#fff;opacity:1;font-size:14px!important;position:relative;z-index:1}
+    .personal-ledger #personalFinanceHomeNet:empty{display:none}
+    .personal-ledger .pf-home-lines{border-top:1px solid rgba(255,255,255,.38);padding:7px 0 2px}
+    .personal-ledger #personalFinanceHomeNet .pf-stat{border:0;color:#fff;padding:7px 0;gap:8px}
+    .personal-ledger #personalFinanceHomeNet .pf-stat span,.personal-ledger #personalFinanceHomeNet .pf-stat strong{color:#fff!important;opacity:1;font-size:13px;line-height:1.45}
+    .personal-ledger #personalFinanceHomeNet .pf-stat strong{font-size:17px;white-space:nowrap}
+    .personal-ledger .pf-home-link{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;width:100%;padding:11px 0;margin:6px 0 0;border:0;border-top:1px solid rgba(255,255,255,.38);background:transparent;color:#fff!important;font:inherit;text-align:left;min-height:44px}
+    .personal-ledger .pf-home-link strong{color:#fff!important;font-size:17px;font-variant-numeric:tabular-nums}
+    .personal-ledger #personalFinance{padding-bottom:30px;color:#302b36}
+    .personal-ledger .pf-heading{margin:8px 0 12px}
+    .personal-ledger .pf-heading h2{font-size:24px;letter-spacing:-.025em}
+    .personal-ledger .pf-tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:transparent;border:0;border-bottom:1px solid #d9cfe1;border-radius:0;padding:0;margin:0 0 20px}
+    .personal-ledger .pf-tabs button{border-radius:0;border-bottom:3px solid transparent;padding:12px 4px;font-size:14px;font-weight:600;color:#62586a}
+    .personal-ledger .pf-tabs button[aria-pressed="true"]{background:transparent;color:#68447e;border-bottom-color:#78518f;font-weight:800}
+    .personal-ledger .pf-lead{display:grid;gap:4px;margin:0 0 15px;padding:7px 0 14px;border-bottom:1px solid #dfd4e5}
+    .personal-ledger .pf-lead>span{font-size:14px;color:#51465b;font-weight:650}
+    .personal-ledger .pf-lead>strong{font-size:clamp(30px,9vw,42px);line-height:1.2;color:#302b36;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+    .personal-ledger .pf-lead>small{font-size:12px;color:#615969}
+    .personal-ledger .pf-stat{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #e3dbe8}
+    .personal-ledger .pf-stat>span{color:#51495a;font-size:14px;line-height:1.4;min-width:0}
+    .personal-ledger .pf-stat>strong{color:#302b36;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .personal-ledger .pf-actions{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin:10px 0 16px}
+    .personal-ledger .pf-actions button{width:100%;min-width:0;min-height:44px;font-size:13px;padding:10px 6px;line-height:1.35;border-radius:10px}
+    .personal-ledger .pf-actions .pf-primary{background:#78518f;color:white}
+    .personal-ledger .pf-toolbar{margin:17px 0 7px}
+    .personal-ledger .pf-toolbar h3{font-size:15px;font-weight:750}
+    .personal-ledger .pf-toolbar select,.personal-ledger #personalFinance select,.personal-ledger #personalFinance input{font:inherit;font-size:16px;max-width:100%;min-height:40px}
+    .personal-ledger .pf-filter{justify-content:flex-start;margin:0 0 4px}
+    .personal-ledger .pf-filter select{font-size:14px!important;background:transparent;border:0;padding:4px 0;color:#62586a}
+    .personal-ledger .pf-row{background:transparent;border:0;border-bottom:1px solid #e1d8e6;border-radius:0;margin:0;padding:13px 1px;gap:8px;min-height:51px}
+    .personal-ledger .pf-row strong{font-size:14px;color:#302b36}
+    .personal-ledger .pf-row small{font-size:12px;color:#62586a}
+    .personal-ledger .pf-row b{font-size:16px;color:#302b36}
+    .personal-ledger .pf-note{color:#62586a;font-size:12px}
+    .personal-ledger .pf-disclosure{margin:0;border-bottom:1px solid #e1d8e6}
+    .personal-ledger .pf-disclosure>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:15px 0;min-height:44px;cursor:pointer;color:#51465b;font-size:14px;font-weight:650}
+    .personal-ledger .pf-disclosure>summary::-webkit-details-marker{display:none}
+    .personal-ledger .pf-disclosure>summary::after{content:"＋";font-size:15px;color:#78518f}
+    .personal-ledger .pf-disclosure[open]>summary::after{content:"−"}
+    .personal-ledger .pf-disclosure-body{padding:0 0 12px}
+    .personal-ledger #personalFinanceDialog .pf-edit-section{background:transparent;border:0;border-bottom:1px solid #e1d8e6;border-radius:0;padding:0 0 12px}
+    .personal-ledger #personalFinanceDialog .pf-form-details .pf-disclosure-body{display:grid;gap:10px}
+    .personal-ledger #personalFinanceDialog .pf-edit-section button[hidden]{display:none!important}
+    @media(max-width:360px){.personal-ledger .pf-actions{grid-template-columns:1fr 1fr}.personal-ledger .pf-actions button{font-size:12px}.personal-ledger .pf-tabs button{font-size:13px}}
+</style>
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -288,7 +334,7 @@
           <h2 id="settlementAmount">—</h2>
           <div class="settlement-direction" id="settlementDirection">読み込み中…</div>
           <p id="settlementNote" class="settlement-note hidden"></p>
-          <p id="personalFinanceHomeNet" class="settlement-note personal-cost-only" aria-live="polite"></p>
+          <div id="personalFinanceHomeNet" class="personal-cost-only" aria-live="polite"></div>
           <img class="content-mascot home-coin-mascot" src="./assets/mascot-home-money.webp?v=20261003-NOLINE1" alt="" aria-hidden="true">
           <button class="white-button" type="button" data-open="breakdownDialog">内訳を見る</button>
         </article>
@@ -865,6 +911,6 @@
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script src="./boot.js?v=20261207-PERSONAL3"></script>
+  <script src="./boot.js?v=20261207-SIMPLE1"></script>
 </body>
 </html>

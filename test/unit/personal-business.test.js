@@ -35,7 +35,7 @@ test("personal module syntax, isolation and actual loader",()=>{
  assert.ok(read("boot.js").includes('"./personal-finance.js?v="+VERSION'));
  assert.ok(read(".github/workflows/pages.yml").includes("app.js personal-finance.js"));
  assert.ok(!read("app.js").includes("// Personal finance workspace (personal mode only)."));
- assert.ok(read("index.html").includes("boot.js?v=20261207-PERSONAL3"));
+ assert.ok(read("index.html").includes("boot.js?v=20261207-SIMPLE1"));
 });
 
 test("all five personal screens render from isolated ledger fixture",async()=>{
@@ -51,7 +51,7 @@ test("all five personal screens render from isolated ledger fixture",async()=>{
  window.KakeiboPersonalFinance.setTransactions([t(1,"2026-12-01",50000),{...t(2,"2026-12-01",90000,"shared"),merchant_name:"SHARED_SENTINEL"}],"2026-12");
  await window.KakeiboPersonalFinance.show();
  const root=els.find(x=>x.id==="personalFinance");
- for(const [key,expected] of [["overview","毎月の予定"],["activity","一括申請"],["income","勘定科目別"],["tax","立替金台帳"],["docs","原本一括ZIP"]]){
+ for(const [key,expected] of [["overview","毎月の予定"],["activity","まだ返ってきていないお金"],["income","勘定科目別"],["tax","立替金台帳"],["docs","原本一括ZIP"]]){
   await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:key}})}});
   assert.ok(root.innerHTML.includes(expected),key);assert.ok(!root.innerHTML.includes("SHARED_SENTINEL"));
  }
