@@ -262,6 +262,24 @@
 .demo-activity-fields [hidden]{display:none!important}
 .demo-activity-fields small{font-size:12px;line-height:1.6;color:#73677a}
 .demo-act-balance{font-size:14px;font-weight:700;color:#78518f;margin:0}
+
+/* Portfolio demo: keep the personal workflow, remove inherited shared-ledger controls. */
+html.personal-ledger [data-screen="home"] .metrics-grid,
+html.personal-ledger [data-screen="transactions"] [data-filter="shared"],
+html.personal-ledger [data-screen="transactions"] [data-filter="advance"],
+html.personal-ledger [data-screen="transactions"] [data-filter="excluded"],
+html.personal-ledger #merchantRuleScope,
+html.personal-ledger #merchantRuleScopeLabel,
+html.personal-ledger #personalLedgerLink,
+html.personal-ledger #environmentLink,
+html.personal-ledger #logoutButton {display:none!important}
+html.personal-ledger [data-screen="transactions"] .latest-import-action{display:flex!important}
+.demo-guide{margin:0 0 16px;padding:8px 0 14px;border-bottom:1px solid #e8dfed;color:#594e62}
+.demo-guide summary{cursor:pointer;font-size:14px;font-weight:800;color:#654278;line-height:1.6;padding:4px 0}
+.demo-guide p{font-size:13px;line-height:1.65;margin:6px 0 10px}
+.demo-guide-actions{display:flex;flex-wrap:wrap;gap:8px}
+.demo-guide-actions button{background:#eee6f2;border:0;border-radius:8px;color:#654278;font:inherit;font-weight:700;font-size:12px;padding:9px 12px;min-height:40px}
+.demo-reset{margin:14px 0 0;width:100%;min-height:44px;border:1px solid #e8dfed;background:white;color:#78518f;border-radius:12px;font:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -292,7 +310,7 @@
           <input id="personalPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required>
           <button id="personalPinButton" class="email-login-button" type="submit">開く</button>
         </form>
-        <div class="auth-actions"><a class="auth-link-button" href="./">うーにゃち家計に戻る</a></div>
+        <div class="auth-actions"><a class="auth-link-button" hidden>戻る</a></div>
       </div>
 
       <div id="setupPanel" class="hidden">
@@ -342,6 +360,7 @@
     <div id="testModeBanner" class="test-mode-banner hidden">テスト環境｜10月・11月・12月のダミーデータです。本番DBには保存されません。</div>
     <main>
       <section class="screen active" data-screen="home">
+        <details class="demo-guide"><summary>家計と活動経費をまとめて管理</summary><p>日々の支出、固定費・変動費の分析、地域おこし協力隊の立替精算、確定申告準備を一つのアプリで管理します。架空の明細で自由にお試しください。</p><div class="demo-guide-actions"><button type="button" data-go="analysis">支出を分析</button><button type="button" data-go="money">活動経費を見る</button><button type="button" data-open="manualExpenseDialog">支出を登録</button></div></details>
         <article id="importReminderCard" class="import-reminder-card hidden" aria-live="polite">
           <div class="import-reminder-text">
             <strong id="importReminderTitle">カード明細を読み込みましょう</strong>
@@ -650,8 +669,8 @@
           <button id="recurringSettingsButton" type="button" data-online-only><span><strong>毎月の固定費</strong></span><b>›</b></button>
           <button id="merchantSettingsButton" type="button" data-online-only><span><strong>店舗ルール</strong></span><b>›</b></button>
           <button id="auditHistoryButton" type="button" data-online-only><span><strong>変更履歴</strong></span><b>›</b></button>
-          <a id="personalLedgerLink" class="settings-link-row" href="./?mode=personal"><span><strong>にゃちよう家計簿</strong></span><b>›</b></a>
-          <a id="environmentLink" class="settings-link-row" href="./test/"><span><strong>テスト環境</strong></span><b>›</b></a>
+          <a id="personalLedgerLink" class="settings-link-row" hidden><span><strong>にゃちよう家計簿</strong></span><b>›</b></a>
+          <a id="environmentLink" class="settings-link-row" hidden><span><strong>テスト環境</strong></span><b>›</b></a>
           <button id="logoutButton" type="button" data-online-only><span><strong>ログアウト</strong></span><b>›</b></button>
         </div>
 
@@ -660,6 +679,7 @@
           <button id="addMerchantRuleButton" class="settings-text-button" type="button" data-online-only>＋ 追加</button>
         </div>
         <div id="merchantRules" class="transaction-list"></div>
+        <button class="demo-reset" id="demoResetButton" type="button">デモデータを初期状態に戻す</button>
       </section>
     </main>
 
@@ -669,7 +689,7 @@
       <button class="nav-item active" data-go="home"><span class="mascot-icon mascot-home" aria-hidden="true"></span><small>ホーム</small></button>
       <button class="nav-item" data-go="transactions"><span class="mascot-icon mascot-transactions" aria-hidden="true"></span><small>明細</small></button>
       <button class="nav-item" data-go="analysis"><span class="mascot-icon mascot-analysis" aria-hidden="true"></span><small>分析</small></button>
-      <button class="nav-item" data-go="money"><span class="mascot-icon mascot-money" aria-hidden="true"></span><small>立替・返済</small></button>
+      <button class="nav-item" data-go="money"><span class="mascot-icon mascot-money" aria-hidden="true"></span><small>事業管理</small></button>
       <button class="nav-item" data-go="settings"><span class="mascot-icon mascot-settings" aria-hidden="true"></span><small>設定</small></button>
     </nav>
   </div>
@@ -722,7 +742,7 @@
         </select>
       </label>
       <label id="merchantRuleCategoryLabel">費目<select id="merchantRuleCategory"></select></label>
-      <label>支出区分
+      <label id="merchantRuleScopeLabel">支出区分
         <select id="merchantRuleScope">
           <option value="shared">共同生活費</option>
           <option value="excluded">対象外（個人の買い物）</option>
@@ -1098,6 +1118,14 @@ function installDemoActivityFields(){
   for(const id of ["csvPayer","initialExpensePayer"]){const el=document.getElementById(id);if(el){el.value="me";el.closest("label").style.display="none";}}
 }
 
-(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="家計簿（デモ）";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="家計簿（デモ）"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"]){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=portfolio3";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});if(src==="./split-editor.js")installDemoPersonalSplit();}installDemoActivityFields();await window.KakeiboApp.start();installPortfolioPeriods();})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
+
+function polishDemo(){
+  const root=document.getElementById("appShell");
+  const tidy=()=>{root.querySelectorAll(".transaction-edit-row .tx-main small").forEach(el=>{const next=el.textContent.replace(/\s*・\s*個人支出\s*・\s*支払：[^・]+$/,"").replace(/\s*・\s*支払：[^・]+$/,"");if(next!==el.textContent)el.textContent=next;});};
+  new MutationObserver(tidy).observe(root,{childList:true,subtree:true});tidy();
+  document.getElementById("demoResetButton").onclick=()=>{if(confirm("入力したデモデータを初期状態に戻しますか？"))location.reload();};
+}
+
+(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="家計簿（デモ）";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="家計簿（デモ）"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"]){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=portfolio6";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});if(src==="./split-editor.js")installDemoPersonalSplit();}installDemoActivityFields();await window.KakeiboApp.start();installPortfolioPeriods();polishDemo();})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
 </body>
 </html>
