@@ -256,7 +256,13 @@
     .demo-dialog-actions button{min-height:44px;border:1px solid #e3d9e9;border-radius:10px;background:white;font-weight:700}
     .demo-dialog-actions .demo-apply{background:#78518f;color:white;border-color:#78518f}
 
-  </style>
+  
+.demo-activity-fields{display:grid;gap:10px;padding:12px 0;border-top:1px solid #e8dfed;border-bottom:1px solid #e8dfed}
+.demo-activity-fields [data-act-detail]:not([hidden]){display:grid;gap:10px}
+.demo-activity-fields [hidden]{display:none!important}
+.demo-activity-fields small{font-size:12px;line-height:1.6;color:#73677a}
+.demo-act-balance{font-size:14px;font-weight:700;color:#78518f;margin:0}
+</style>
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -994,6 +1000,104 @@ function installPortfolioPeriods(){
   document.addEventListener("click",sync);document.addEventListener("change",sync);
 }
 
-(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="にゃちよう家計簿 | デモ";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="にゃちよう家計簿"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"])await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=portfolio2";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});await window.KakeiboApp.start();installPortfolioPeriods();})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
+
+function installDemoPersonalSplit(){
+  const api=window.KakeiboSplitEditor;
+  const original=api.create;
+  api.create=function(opts){
+    if(!["manualExpenseSplit","classifySplit","recurringSplit","moveToTransactionSplit"].includes(opts.container.id))return original(opts);
+    opts.container.style.display="none";
+    const state=()=>({payer:"me",forWhom:"me",mode:"rate",meAmount:null});
+    const notify=()=>{if(opts.onChange)opts.onChange(state());};
+    notify();
+    return {getState:state,setState:notify,render:notify,errorMessage:()=>""};
+  };
+}
+function installDemoActivityFields(){
+  const db=window.kakeiboDb,C=window.PersonalBusinessCore;
+  const table=()=>db.client.from("personal_finance_records");
+  const dialogs={};
+  const saveActivity=async(row,old)=>{
+    const q=old?table().update(row).eq("id",row.id).eq("updated_at",old.updated_at):table().insert(row);
+    const r=await q.select("id,kind,transaction_id,payload,updated_at").single();
+    if(r.error||!r.data)throw Error("活動経費の保存を確認できませんでした。");
+    return r.data;
+  };
+  const records=async()=>{const r=await table().select("*");if(r.error)throw r.error;return r.data||[];};
+  function build(key,dialogId,amountId,categoryId){
+    const dialog=document.getElementById(dialogId),form=dialog.querySelector("form"),amount=document.getElementById(amountId),cat=document.getElementById(categoryId);
+    const wrap=document.createElement("div");wrap.className="demo-activity-fields";
+    wrap.innerHTML='<label>支出区分<select data-act-kind><option value="normal">通常の支出</option><option value="activity">地域おこし協力隊の活動経費</option></select></label><div data-act-detail hidden><label>自治体から返ってくる予定額（円）<input type="number" min="1" step="1" inputmode="numeric" data-act-amount></label><label>活動費目<select data-act-category><option value="旅費交通費">旅費交通費</option><option value="消耗品費">消耗品費</option><option value="研修費">研修費</option><option value="通信費">通信費</option><option value="印刷費">印刷費</option><option value="広告宣伝費">広告宣伝費</option><option value="その他">その他</option></select></label><p class="demo-act-balance" aria-live="polite"></p><small>精算予定額を事業管理に登録します。税務区分は要確認として保存されます。</small></div><p data-act-locked hidden class="settings-help">既に仕分け・申請・入金等の詳細があるため、活動経費の変更は「事業管理・用途の仕分け」から行ってください。</p>';
+    cat.closest("label").after(wrap);
+    const kind=wrap.querySelector("[data-act-kind]"),detail=wrap.querySelector("[data-act-detail]"),expected=wrap.querySelector("[data-act-amount]"),category=wrap.querySelector("[data-act-category]"),locked=wrap.querySelector("[data-act-locked]"),balance=wrap.querySelector(".demo-act-balance");
+    const button=form.querySelector('button[value="save"]');
+    let old=null,prior=[],original=null,busy=false,manualExpected=false,isLocked=false,generation=0;
+    function draw(){const active=kind.value==="activity";detail.hidden=!active;expected.required=active&&!isLocked;expected.max=String(Math.max(0,Number(amount.value)||0));balance.textContent="自己負担見込み：¥"+Math.max(0,(Number(amount.value)||0)-(Number(expected.value)||0)).toLocaleString("ja-JP");}
+    kind.onchange=()=>{if(kind.value==="activity"&&!Number(expected.value)){expected.value=String(Math.max(0,Number(amount.value)||0));manualExpected=false;}draw();};
+    expected.oninput=()=>{manualExpected=true;draw();};
+    amount.addEventListener("input",()=>{if(!manualExpected&&kind.value==="activity")expected.value=String(Math.max(0,Number(amount.value)||0));draw();});
+    async function reset(){
+      const gen=++generation;old=null;prior=[];original=null;isLocked=false;manualExpected=false;kind.disabled=expected.disabled=category.disabled=false;locked.hidden=true;kind.value="normal";expected.value="";category.value="旅費交通費";draw();
+      if(key==="manual")return;
+      busy=true;button.disabled=true;
+      try{
+        const id=Number(document.getElementById("classifyId").value),data=await db.getInitialData(),rows=await records();
+        if(gen!==generation||!dialog.open)return;
+        const tx=data.transactions.find(t=>Number(t.id)===id);if(!tx)throw Error("明細なし");
+        old=rows.find(r=>r.id==="tx:"+id)||null;
+        const parts=C.parts(tx,old&&old.payload);prior=C.entries([tx],rows);
+        const p=parts[0]||{};
+        const total=prior.reduce((sum,x)=>sum+x.expected,0);
+        kind.value=parts.some(x=>x.activity&&x.activity!=="none")?"activity":"normal";
+        expected.value=String(total||0);manualExpected=true;
+        if(p.activityCategory&&!Array.from(category.options).some(o=>o.value===p.activityCategory))category.add(new Option(p.activityCategory,p.activityCategory));
+        category.value=p.activityCategory||"旅費交通費";
+        // Only the quick, unsubmitted review classification can be changed here. Preserve all detailed work.
+        isLocked=parts.length>1||!!(old&&old.payload.recurringKey)||prior.some(x=>x.received>0||x.applications.length||x.status!=="unsubmitted")||parts.some(x=>x.tax&&x.tax!=="review"&&x.tax!=="private"||x.activity&&x.activity!=="review"&&x.activity!=="none")||Number(tx.amount)<0;
+        kind.disabled=expected.disabled=category.disabled=isLocked;locked.hidden=!isLocked;
+        original={kind:kind.value,expected:Number(expected.value),category:category.value,amount:Number(tx.amount),date:tx.date};
+      }catch(e){if(gen===generation){isLocked=true;kind.disabled=expected.disabled=category.disabled=true;locked.hidden=false;}}
+      finally{if(gen===generation){busy=false;button.disabled=false;draw();}}
+    }
+    new MutationObserver(()=>{if(dialog.open)reset();else{generation++;busy=false;button.disabled=false;}}).observe(dialog,{attributes:true,attributeFilter:["open"]});
+    function prepare(tx){
+      if(busy)throw Error("活動経費の読み込み中です。");
+      const active=kind.value==="activity",value=Number(expected.value),newAmount=Number(tx.amount);
+      if(isLocked){
+        if(old&&original&&newAmount!==original.amount)throw Error("仕分け済みの金額は事業管理で確認してから変更してください。");
+        return null;
+      }
+      if(active&&(!Number.isSafeInteger(value)||value<1||value>newAmount))throw Error("精算予定額は1円から支出額までで入力してください。");
+      if(!active&&!old)return null;
+      if(original&&original.kind===kind.value&&original.expected===(active?value:0)&&original.category===category.value&&original.amount===newAmount&&original.date===tx.date)return null;
+      const prev=old&&old.payload&&old.payload.parts&&old.payload.parts[0]||{};
+      const part=Object.assign({},prev,{id:prev.id||"demo-activity",amount:newAmount,activity:active?"review":"none",tax:active?"review":"private",expected:active?value:0,activityCategory:active?category.value:"",status:"unsubmitted",received:0,percent:100,receipt:prev.receipt||"missing",project:active?"地域おこし協力隊":"",expenseDate:tx.date,paidDate:tx.date});
+      C.validateParts(newAmount,[part],prior);
+      return {old,payload:Object.assign({},old&&old.payload||{},{parts:[part]})};
+    }
+    dialogs[key]={dialog,prepare};
+  }
+  build("manual","manualExpenseDialog","manualExpenseAmount","manualExpenseCategory");
+  build("classify","classifyDialog","classifyAmount","classifyCategory");
+  const add=db.addManualTransaction,update=db.updateTransaction;
+  const personal=tx=>Object.assign({},tx,{payer:"me",scope:"mine",me_share_amount:null});
+  db.addManualTransaction=async function(tx,remember,requestId){
+    const form=dialogs.manual,clean=personal(tx),draft=form.dialog.open?form.prepare(clean):null;
+    const row=await add(clean,remember,requestId);
+    if(draft){await saveActivity({id:"tx:"+row.id,kind:"transaction",transaction_id:row.id,payload:draft.payload,updated_at:new Date().toISOString()},draft.old);}
+    return row;
+  };
+  db.updateTransaction=async function(id,tx,remember){
+    const form=dialogs.classify,clean=personal(tx),draft=form.dialog.open?form.prepare(clean):null;
+    const result=await update(id,clean,remember);
+    if(draft)await saveActivity({id:"tx:"+id,kind:"transaction",transaction_id:id,payload:draft.payload,updated_at:new Date().toISOString()},draft.old);
+    return result;
+  };
+  for(const key of Object.keys(dialogs))dialogs[key].dialog.addEventListener("close",()=>{window.KakeiboPersonalFinance.show();});
+  document.getElementById("moveToInitialExpenseButton").style.display="none";
+  for(const id of ["csvPayer","initialExpensePayer"]){const el=document.getElementById(id);if(el){el.value="me";el.closest("label").style.display="none";}}
+}
+
+(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="にゃちよう家計簿 | デモ";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="にゃちよう家計簿"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"]){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=portfolio3";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});if(src==="./split-editor.js")installDemoPersonalSplit();}installDemoActivityFields();await window.KakeiboApp.start();installPortfolioPeriods();})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
 </body>
 </html>
