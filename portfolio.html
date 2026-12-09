@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f6f7f9">
-  <title>にゃちよう家計簿 | デモ</title>
+  <title>家計簿（デモ）</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="にゃちよう家計簿 デモ">
+  <meta name="apple-mobile-web-app-title" content="家計簿（デモ）">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=20260927-1508">
   
@@ -269,7 +269,7 @@
     <div class="auth-card">
       <div class="auth-lock">🔐</div>
       <p class="eyebrow">PRIVATE KAKEIBO</p>
-      <h1>うーにゃち家計</h1>
+      <h1>家計簿（デモ）</h1>
       <p class="auth-copy">この家計簿は非公開です。許可されたメールアドレスだけログインできます。</p>
       <div id="loginPanel">
         <form id="emailLoginForm" class="email-login-form">
@@ -328,7 +328,7 @@
     <header class="topbar">
       <div class="topbar-brand">
         <p class="eyebrow">Kakeibo</p>
-        <h1>うーにゃち家計 <small id="testModeBadge" class="test-mode-badge hidden">TEST</small></h1>
+        <h1>家計簿（デモ） <small id="testModeBadge" class="test-mode-badge hidden">TEST</small></h1>
       </div>
       <div id="topbarScreenTitle" class="topbar-screen-title hidden">明細</div>
       <div class="header-actions">
@@ -1098,6 +1098,6 @@ function installDemoActivityFields(){
   for(const id of ["csvPayer","initialExpensePayer"]){const el=document.getElementById(id);if(el){el.value="me";el.closest("label").style.display="none";}}
 }
 
-(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="にゃちよう家計簿 | デモ";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="にゃちよう家計簿"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"]){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=portfolio3";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});if(src==="./split-editor.js")installDemoPersonalSplit();}installDemoActivityFields();await window.KakeiboApp.start();installPortfolioPeriods();})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
+(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="家計簿（デモ）";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="家計簿（デモ）"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"]){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=portfolio3";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});if(src==="./split-editor.js")installDemoPersonalSplit();}installDemoActivityFields();await window.KakeiboApp.start();installPortfolioPeriods();})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
 </body>
 </html>
