@@ -222,7 +222,7 @@
     var inserted=[];
     for (var i=0;i<rows.length;i++) {
       var r=rows[i];
-      var row={id:++ids.transaction,date:r.date,settlement_month:settlementMonthFor(r.date),merchant_name:r.merchant_name,merchant_raw:r.merchant_raw||r.merchant_name,amount:Number(r.amount),category_name:r.category_name||null,scope:r.scope||"shared",payer:r.payer||"me",status:r.category_name?(Number(r.amount)<0?"refunded":"confirmed"):"unclassified",source:r.source||"csv",memo:r.memo||"",card_provider:card.provider,card_label:card.name,card_id:card.id,import_batch_id:batch.id,created_at:now()};
+      var row={id:++ids.transaction,date:r.date,settlement_month:settlementMonthFor(r.date),merchant_name:r.merchant_name,merchant_raw:r.merchant_raw||r.merchant_name,amount:Number(r.amount),category_name:r.category_name||null,scope:"mine",payer:"me",status:r.category_name?(Number(r.amount)<0?"refunded":"confirmed"):"unclassified",source:r.source||"csv",memo:r.memo||"",card_provider:card.provider,card_label:card.name,card_id:card.id,import_batch_id:batch.id,created_at:now()};
       data.transactions.push(row);
       inserted.push(row);
     }
@@ -264,7 +264,7 @@
   async function saveMerchantRule(rule) {
     var row=rule.id?data.merchant_rules.find(function(x){return Number(x.id)===Number(rule.id);}):null;
     if(!row){row={id:++ids.rule};data.merchant_rules.push(row);}
-    Object.assign(row,{merchant_name:rule.merchant_name,category_name:rule.mode==="auto"?rule.category_name:null,scope:rule.scope||"shared",mode:rule.mode||"auto"});return clone(row);
+    Object.assign(row,{merchant_name:rule.merchant_name,category_name:rule.mode==="auto"?rule.category_name:null,scope:"mine",mode:rule.mode||"auto"});return clone(row);
   }
   async function deleteMerchantRule(id) { data.merchant_rules=data.merchant_rules.filter(function(x){return Number(x.id)!==Number(id);}); }
 
@@ -419,12 +419,25 @@
 const db=window.kakeiboDb; db.hasPersonalUnlock=()=>true;db.checkAccess=async()=>true;
 const rows=[]; const stamp=new Date().toISOString();
 const add=(id,kind,payload,transaction_id=null)=>rows.push({id,kind,payload,transaction_id,updated_at:stamp});
-const date=(offset,day)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+offset);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(day).padStart(2,"0");};
+const date=(offset,day)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+offset);const last=offset===0?new Date().getDate():new Date(d.getFullYear(),d.getMonth()+1,0).getDate();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(Math.min(last,day)).padStart(2,"0");};
 for(let m=-2;m<=0;m++){add("income:"+m,"income",{title:"制作業務",type:"business",amount:240000+m*5000,date:date(m,1),accrualDate:date(m,1),project:"デザイン制作"});}
-add("tx:903","transaction",{tax:"advance",activity:"advance",expected:8500,percent:100,receipt:"saved",activityCategory:"旅費交通費"},903);
+// Sample reimbursement lifecycle: all names, dates and amounts are fictional.
+function samplePart(id,offset,day,amount,category,submitted){
+ const p={id:"activity",amount,activity:"advance",tax:"advance",expected:amount,activityCategory:category,project:"地域おこし協力隊（サンプル）",percent:100,receipt:"saved",status:submitted?"submitted":"unsubmitted",expenseDate:date(offset,day),paidDate:date(offset,day)};
+ add("tx:"+id,"transaction",{parts:[p]},id);
+}
+samplePart(903,0,3,8500,"旅費交通費",false);
+samplePart(930,0,6,2400,"印刷費",true);
+samplePart(803,-1,18,8500,"旅費交通費",true);
+samplePart(703,-2,18,8500,"旅費交通費",true);
+add("batch:application-current","batch",{type:"application",title:"今月の活動経費申請",date:date(0,8),items:[{key:"930:activity",amount:2400}]});
+add("batch:application-previous","batch",{type:"application",title:"前月の出張経費申請",date:date(-1,20),items:[{key:"803:activity",amount:8500}]});
+add("batch:payment-partial","batch",{type:"payment",title:"出張経費の一部入金",date:date(-1,25),items:[{key:"803:activity",amount:3000}]});
+add("batch:application-old","batch",{type:"application",title:"活動経費の申請",date:date(-2,20),items:[{key:"703:activity",amount:8500}]});
+add("batch:payment-paid","batch",{type:"payment",title:"活動経費の精算入金",date:date(-2,25),items:[{key:"703:activity",amount:8500}]});
 add("tx:904","transaction",{tax:"business",activity:"none",expected:0,percent:100,account:"消耗品費",receipt:"saved",project:"デザイン制作"},904);
-add("tx:930","transaction",{tax:"advance",activity:"advance",expected:2400,percent:100,receipt:"saved",activityCategory:"印刷費",status:"submitted"},930);
 add("tx:931","transaction",{tax:"business",activity:"none",expected:0,percent:100,account:"消耗品費",receipt:"saved",project:"デザイン制作"},931);
-add("budget:1","budget",{year:new Date().getFullYear()-(new Date().getMonth()<3?1:0),category:"旅費交通費",amount:120000});
+const fiscalYear=new Date().getFullYear()-(new Date().getMonth()<3?1:0);
+[["旅費交通費",120000],["印刷費",50000],["消耗品費",80000],["研修費",60000]].forEach(([category,amount],i)=>add("budget:"+i,"budget",{year:fiscalYear,category,amount}));
 db.client={from(table){if(table!=="personal_finance_records")throw Error("Demo only");let op="select",value,filters=[],single=false,range=null;const q={select(){return q},order(){return q},range(a,b){range=[a,b];return q},eq(k,v){filters.push([k,v]);return q},single(){single=true;return q},insert(v){op="insert";value=v;return q},update(v){op="update";value=v;return q},delete(){op="delete";return q},then(resolve,reject){try{let found=rows.filter(r=>filters.every(([k,v])=>r[k]===v));if(op==="insert"){found=[JSON.parse(JSON.stringify(value))];rows.push(...found)}if(op==="update")found.forEach(r=>Object.assign(r,JSON.parse(JSON.stringify(value))));if(op==="delete")found.forEach(r=>rows.splice(rows.indexOf(r),1));if(range)found=found.slice(range[0],range[1]+1);return Promise.resolve({data:JSON.parse(JSON.stringify(single?found[0]||null:found)),error:single&&!found.length?{message:"明細なし"}:null}).then(resolve,reject)}catch(e){return Promise.reject(e).then(resolve,reject)}}};return q;}};
 })();
