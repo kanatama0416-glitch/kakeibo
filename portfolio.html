@@ -296,6 +296,25 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
     .personal-ledger .demo-period-stack button{margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:0;text-align:center;line-height:1.3}
     .personal-ledger .demo-period-stack .demo-period-nav button{min-height:44px}
     .personal-ledger .demo-period-stack .demo-period-presets button{min-height:40px;padding:8px 2px}
+
+    .personal-ledger .demo-intro{margin:0 0 15px;padding:3px 0}
+    .personal-ledger .demo-intro h2{font-size:clamp(16px,4.3vw,19px);font-weight:800;line-height:1.5;margin:0 0 5px;letter-spacing:-.025em}
+    .personal-ledger .demo-intro p{margin:0;font-size:12px;line-height:1.5;color:#73677a}
+    .personal-ledger .demo-guide{margin:14px 0 12px;padding:0 0 13px;border-bottom:1px solid #e8dfed}
+    .personal-ledger .demo-guide-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .personal-ledger .demo-guide-actions button{margin:0;box-sizing:border-box;min-width:0;display:flex;align-items:center;justify-content:center;line-height:1.4;border-radius:13px;font-size:14px;min-height:48px;padding:10px 8px;gap:8px}
+    .personal-ledger .demo-guide-actions .demo-home-add{grid-column:1/-1;background:#78518f;color:white;font-weight:800;min-height:48px}
+    .personal-ledger .demo-guide-actions .demo-home-secondary{background:#fff;border:1px solid #e3d9e9;color:#654278;text-align:left;min-height:62px}
+    .personal-ledger .demo-home-secondary svg{width:22px;height:22px;flex:none}
+    .personal-ledger .demo-home-secondary span{display:grid;gap:3px;min-width:0;font-size:13px;font-weight:750}
+    .personal-ledger .demo-home-secondary small{font-size:10px;color:#746a7a;font-weight:500;line-height:1.4}
+    .personal-ledger .demo-guide .demo-feature-note{margin:9px 0 0;color:#73677a;font-size:11px;line-height:1.6}
+    .personal-ledger .demo-activity-flow{margin:0 0 15px;padding:0 0 13px;border-bottom:1px solid #dfd4e5}
+    .personal-ledger .demo-activity-flow ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .personal-ledger .demo-activity-flow li{position:relative;text-align:center;color:#654278;font-size:12px;font-weight:750;line-height:1.5}
+    .personal-ledger .demo-activity-flow li:not(:last-child)::after{content:"›";position:absolute;right:-8px;top:0;color:#a58ab5}
+    .personal-ledger .demo-activity-flow p{margin:8px 0 0;font-size:11px;line-height:1.55;color:#73677a}
+    @media(max-width:350px){.personal-ledger .demo-home-secondary svg{width:18px;height:18px}.personal-ledger .demo-home-secondary span{font-size:12px}.personal-ledger .demo-activity-flow li{font-size:11px}}
 </style>
 </head>
 <body>
@@ -376,7 +395,7 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
     <div id="testModeBanner" class="test-mode-banner hidden">テスト環境｜10月・11月・12月のダミーデータです。本番DBには保存されません。</div>
     <main>
       <section class="screen active" data-screen="home">
-        <details class="demo-guide"><summary>家計と活動経費をまとめて管理</summary><p>日々の支出、固定費・変動費の分析、地域おこし協力隊の立替精算、確定申告準備を一つのアプリで管理します。架空の明細で自由にお試しください。</p><div class="demo-guide-actions"><button type="button" data-go="analysis">支出を分析</button><button type="button" data-go="money">活動経費を見る</button><button type="button" data-open="manualExpenseDialog">支出を登録</button></div></details>
+        <div class="demo-intro"><h2>日々の家計から活動経費、確定申告まで。</h2><p>生活費と仕事のお金を、ひとつの家計簿で管理。</p></div>
         <article id="importReminderCard" class="import-reminder-card hidden" aria-live="polite">
           <div class="import-reminder-text">
             <strong id="importReminderTitle">カード明細を読み込みましょう</strong>
@@ -415,6 +434,14 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
           <button class="white-button" type="button" data-open="breakdownDialog">内訳を見る</button>
         </article>
 
+        <section class="demo-guide" aria-label="よく使う操作">
+          <div class="demo-guide-actions">
+            <button type="button" class="demo-home-add" data-open="manualExpenseDialog"><span>＋ 支出を登録する</span></button>
+            <button type="button" class="demo-home-secondary" data-go="analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v9h9M21 15a9 9 0 1 1-12-12M15 3a6 6 0 0 1 6 6"/></svg><span>支出を分析<small>費目・月ごとの比較</small></span></button>
+            <button type="button" class="demo-home-secondary" data-go="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M15 13h6v4h-6z"/></svg><span>活動経費を管理<small>申請・入金・精算</small></span></button>
+          </div>
+          <p class="demo-feature-note">カード明細の取込・自動分類にも対応。事業管理では確定申告に向けた収支も整理できます。</p>
+        </section>
         <div class="personal-cost-only">
           <div class="personal-cost-pair">
             <article class="metric-card"><span>固定費</span><strong id="personalHomeFixed">—</strong><small>選択月の合計</small></article>
@@ -1144,6 +1171,15 @@ function polishDemo(){
   const root=document.getElementById("appShell");
   const tidy=()=>{root.querySelectorAll(".transaction-edit-row .tx-main small").forEach(el=>{const next=el.textContent.replace(/\s*・\s*個人支出\s*・\s*支払：[^・]+$/,"").replace(/\s*・\s*支払：[^・]+$/,"");if(next!==el.textContent)el.textContent=next;});};
   new MutationObserver(tidy).observe(root,{childList:true,subtree:true});tidy();
+  const finance=document.getElementById("personalFinance");
+  const showFlow=()=>{
+    const lead=finance.querySelector(".pf-lead");
+    if(!lead||finance.querySelector(".demo-activity-flow"))return;
+    const flow=document.createElement("div");flow.className="demo-activity-flow";flow.setAttribute("aria-label","活動経費の精算の流れ");
+    flow.innerHTML='<ol><li>支出登録</li><li>申請</li><li>入金登録</li><li>精算完了</li></ol><p>登録した明細を選び、申請と入金を記録すると未精算額が更新されます。</p>';
+    lead.after(flow);
+  };
+  new MutationObserver(showFlow).observe(finance,{childList:true});showFlow();
   document.getElementById("demoResetButton").onclick=()=>{if(confirm("入力したデモデータを初期状態に戻しますか？"))location.reload();};
 }
 
