@@ -1,0 +1,30 @@
+name: Portfolio demo browser regression
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portfolio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test portfolio UI in Chrome
+        run: |
+          python3 -m http.server 8765 > /tmp/portfolio-http.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/test/portfolio-browser.html >/dev/null; then break; fi
+            sleep 1
+          done
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=390,844 --virtual-time-budget=45000 --dump-dom http://127.0.0.1:8765/test/portfolio-browser.html > /tmp/portfolio-result.html 2>/tmp/portfolio-chrome.log
+          python3 - <<'PY'
+          import re, html, sys
+          raw=open('/tmp/portfolio-result.html').read()
+          match=re.search(r'<pre id="result">(.*?)</pre>',raw,re.S)
+          result=html.unescape(match.group(1)) if match else 'TEST_MISSING'
+          print(result)
+          if not result.startswith('TEST_PASS'):
+              print(open('/tmp/portfolio-chrome.log').read()[-3000:])
+              sys.exit(1)
+          PY
