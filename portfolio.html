@@ -227,7 +227,36 @@
     .personal-ledger .pf-entry-status{font-size:13px;color:#51465b;margin:0;line-height:1.5}
     .personal-ledger #pfSavedNotice{position:fixed;z-index:9999;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);padding:12px 16px;border-radius:12px;background:#314c3d;color:#fff;font-size:14px;line-height:1.5;box-shadow:0 4px 18px #0003;text-align:center}
     .personal-ledger #pfSavedNotice[hidden]{display:none}
-</style>
+
+    /* Portfolio: compact period navigator; original selects remain the app state bridge. */
+    .personal-ledger .analysis-range-control.demo-period-control{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:10px 0;margin:0 0 14px;background:transparent;border:0;box-shadow:none}
+    .demo-period-control>label:not(.ledger-category-field),.demo-period-control>.analysis-range-separator{display:none!important}
+    .demo-period-control .ledger-category-field{width:100%}
+    .demo-period-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px;align-items:center}
+    .demo-period-nav button,.demo-period-presets button,.demo-month-grid button,.demo-period-dialog button{font:inherit;cursor:pointer;color:#654278}
+    .demo-period-nav button{min-height:44px;border:1px solid #e3d9e9;border-radius:11px;background:white;font-weight:700}
+    .demo-period-nav button:disabled{opacity:.35;cursor:default}
+    .demo-period-nav .demo-period-label{font-size:14px;line-height:1.35;white-space:normal;padding:5px 3px}
+    .demo-period-nav .demo-period-arrow{font-size:24px}
+    .demo-period-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+    .demo-period-presets button{border:0;border-radius:8px;background:#eee6f2;padding:10px 2px;font-size:12px;font-weight:700;min-height:40px;white-space:nowrap}
+    .demo-period-presets button[aria-pressed=true]{background:#78518f;color:white}
+    .demo-period-dialog{width:min(420px,calc(100% - 28px));max-width:calc(100% - 28px);max-height:86dvh;overflow:auto;border:1px solid #e3d9e9;border-radius:18px;padding:18px;background:white;color:#35313a;box-sizing:border-box}
+    .demo-period-dialog::backdrop{background:#33273f66}
+    .demo-period-dialog h3{margin:0 0 6px;font-size:18px}
+    .demo-period-dialog p{margin:0 0 12px;font-size:13px;line-height:1.5;color:#73677a}
+    .demo-period-dialog .demo-year-nav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin:10px 0}
+    .demo-period-dialog .demo-year-nav button{background:#f3edf6;border:0;border-radius:8px;min-height:44px;font-size:22px}
+    .demo-period-dialog button:disabled{opacity:.25;cursor:default}
+    .demo-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .demo-month-grid button{min-height:46px;border:1px solid transparent;background:#f6f1f8;border-radius:8px;font-size:14px}
+    .demo-month-grid button.is-between{background:#eadcf2}
+    .demo-month-grid button.is-edge{background:#78518f;color:white;font-weight:700}
+    .demo-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+    .demo-dialog-actions button{min-height:44px;border:1px solid #e3d9e9;border-radius:10px;background:white;font-weight:700}
+    .demo-dialog-actions .demo-apply{background:#78518f;color:white;border-color:#78518f}
+
+  </style>
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -917,6 +946,54 @@
   
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
-  <script>(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="にゃちよう家計簿 | デモ";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="にゃちよう家計簿"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"])await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=portfolio1";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});await window.KakeiboApp.start();})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
+  <script>
+function installPortfolioPeriods(){
+  const format=v=>v?Number(v.slice(0,4))+"年"+Number(v.slice(5))+"月":"";
+  const rangeText=(a,b)=>a===b?format(a):(a.slice(0,4)===b.slice(0,4)?format(a)+"〜"+Number(b.slice(5))+"月":format(a)+"〜"+format(b));
+  const monthKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  const shift=(v,n)=>{const [y,m]=v.split("-").map(Number);return monthKey(new Date(y,m-1+n,1));};
+  const pairs=[["analysisStartMonth","analysisEndMonth"],["ledgerCategoryStart","ledgerCategoryEnd"]];
+  const refreshers=[];
+  for(const [startId,endId] of pairs){
+    const a=document.getElementById(startId),b=document.getElementById(endId),parent=a.parentElement.parentElement;
+    parent.classList.add("demo-period-control");
+    for(const el of [a,b])el.tabIndex=-1;
+    const bar=document.createElement("div");
+    bar.innerHTML='<div class="demo-period-nav"><button type="button" class="demo-period-arrow" data-step="-1" aria-label="前の期間">‹</button><button type="button" class="demo-period-label" aria-label="表示期間を選択"></button><button type="button" class="demo-period-arrow" data-step="1" aria-label="次の期間">›</button></div><div class="demo-period-presets"><button type="button" data-preset="current">今月</button><button type="button" data-preset="previous">先月</button><button type="button" data-preset="three">3か月</button><button type="button" data-preset="all">全期間</button></div>';
+    parent.appendChild(bar);
+    const label=bar.querySelector(".demo-period-label"),prev=bar.querySelector('[data-step="-1"]'),next=bar.querySelector('[data-step="1"]');
+    const options=()=>Array.from(a.options).map(o=>o.value).filter(v=>/^\d{4}-\d{2}$/.test(v)).sort();
+    function limits(){const v=options();return {v,min:v[0],max:v[v.length-1]};}
+    function getPreset(k){const {min,max}=limits();if(!min)return null;const now=monthKey(new Date()),end=now>max?max:now<min?min:now;const clamp=v=>v<min?min:v>max?max:v;
+      if(k==="current")return [end,end];if(k==="previous"){const p=clamp(shift(end,-1));return [p,p];}if(k==="three")return [clamp(shift(end,-2)),end];return [min,max];}
+    function refresh(){const {min,max}=limits();if(!a.value||!b.value){label.textContent="期間を選択";label.disabled=true;prev.disabled=next.disabled=true;return;}label.disabled=false;label.textContent=rangeText(a.value,b.value)+" ▾";prev.disabled=a.value<=min;next.disabled=b.value>=max;
+      for(const btn of bar.querySelectorAll("[data-preset]")){const p=getPreset(btn.dataset.preset);btn.disabled=!p||(btn.dataset.preset==="previous"&&p[0]===getPreset("current")[0]);btn.setAttribute("aria-pressed",String(!!p&&p[0]===a.value&&p[1]===b.value));}}
+    function apply(s,e){const {v}=limits();if(!v.includes(s)||!v.includes(e)||s>e)return;
+      // Set the outer edge first so the existing change handlers cannot clamp the other edge away.
+      const set=(el,val)=>{el.value=val;el.dispatchEvent(new Event("change",{bubbles:true}));};
+      if(s>b.value){set(b,e);set(a,s);}else{set(a,s);set(b,e);}refresh();}
+    function move(n){const {v}=limits(),i=v.indexOf(a.value),j=v.indexOf(b.value);if(i<0||j<0)return;const length=j-i+1;const first=Math.max(0,Math.min(v.length-length,i+n*length));apply(v[first],v[first+length-1]);}
+    prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+    bar.querySelectorAll("[data-preset]").forEach(btn=>btn.onclick=()=>{const p=getPreset(btn.dataset.preset);if(p)apply(...p);});
+    label.onclick=()=>{
+      const {v,min,max}=limits();if(!v.length)return;
+      let s=a.value,e=b.value,y=Number(e.slice(0,4)),pickingEnd=false;
+      const d=document.createElement("dialog");d.className="demo-period-dialog";d.setAttribute("aria-label","期間を選択");
+      d.innerHTML='<h3>表示期間</h3><p class="demo-instruction"></p><div class="demo-year-nav"><button type="button" data-year="-1" aria-label="前年">‹</button><strong class="demo-year"></strong><button type="button" data-year="1" aria-label="翌年">›</button></div><div class="demo-month-grid"></div><div class="demo-dialog-actions"><button type="button" class="demo-cancel">キャンセル</button><button type="button" class="demo-apply">適用</button></div>';
+      document.body.appendChild(d);
+      const grid=d.querySelector(".demo-month-grid"),info=d.querySelector(".demo-instruction");
+      function draw(){d.querySelector(".demo-year").textContent=y+"年";info.textContent=(pickingEnd?"終了月を選択（同じ月も可）":"開始月を選択")+" ／ "+rangeText(s,e);d.querySelector('[data-year="-1"]').disabled=y<=Number(min.slice(0,4));d.querySelector('[data-year="1"]').disabled=y>=Number(max.slice(0,4));grid.replaceChildren();
+        for(let m=1;m<=12;m++){const key=y+"-"+String(m).padStart(2,"0"),btn=document.createElement("button");btn.type="button";btn.textContent=m+"月";btn.disabled=!v.includes(key);btn.classList.toggle("is-between",key>=s&&key<=e);btn.classList.toggle("is-edge",key===s||key===e);btn.setAttribute("aria-pressed",String(key>=s&&key<=e));btn.onclick=()=>{if(!pickingEnd){s=e=key;pickingEnd=true;}else{if(key<s){e=s;s=key;}else e=key;pickingEnd=false;}draw();};grid.appendChild(btn);}}
+      d.querySelectorAll("[data-year]").forEach(btn=>btn.onclick=()=>{y+=Number(btn.dataset.year);draw();});
+      d.querySelector(".demo-cancel").onclick=()=>d.close();d.querySelector(".demo-apply").onclick=()=>{d.close();apply(s,e);};d.addEventListener("close",()=>d.remove(),{once:true});draw();d.showModal();
+    };
+    new MutationObserver(refresh).observe(a,{childList:true,subtree:true});
+    refreshers.push(refresh);refresh();
+  }
+  const sync=()=>requestAnimationFrame(()=>refreshers.forEach(f=>f()));
+  document.addEventListener("click",sync);document.addEventListener("change",sync);
+}
+
+(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="にゃちよう家計簿 | デモ";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="にゃちよう家計簿"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"])await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=portfolio1";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});await window.KakeiboApp.start();installPortfolioPeriods();})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
 </body>
 </html>
