@@ -33,6 +33,11 @@
  const rec=(await records()).find(x=>x.id==="tx:"+tx.id);
  assert(rec&&rec.payload.parts[0].expected===2400&&rec.payload.parts[0].tax==="review","activity stored and tax unconfirmed");
  click('.nav-item[data-go="money"]');await until(()=>$("#personalFinance").textContent.includes("TEST 活動経費"),"activity visible");
+ const pair=Array.from(D().querySelectorAll("#personalFinance .pf-actions")).find(el=>el.querySelector('[data-pf-action="pickActivity"]'));
+ assert(!!pair,"activity action pair exists");
+ const rects=Array.from(pair.children).map(el=>el.getBoundingClientRect());
+ assert(rects.length===2&&rects[0].height>=48&&Math.abs(rects[0].top-rects[1].top)<1&&Math.abs(rects[0].height-rects[1].height)<1&&Math.abs(rects[0].width-rects[1].width)<1,"activity buttons equal size and aligned");
+
  assert($("#personalFinance").textContent.includes("18,800"),"outstanding updates");
  click('#personalFinance [data-pf-action="tab"][data-id="tax"]');assert($("#personalFinance").textContent.includes("事業所得"),"tax screen");
  click('.nav-item[data-go="transactions"]');await until(()=>$("#allTransactions").textContent.includes("TEST 活動経費"),"ledger row");
