@@ -1,0 +1,49 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>Portfolio regression</title><body><pre id="result">TEST_PENDING</pre><iframe id="demo" src="../portfolio.html" style="width:390px;height:844px"></iframe><script>
+(async()=>{
+ const result=document.getElementById("result"),frame=document.getElementById("demo"),passed=[];
+ const delay=()=>new Promise(r=>setTimeout(r,50));
+ async function until(f,label){for(let i=0;i<220;i++){if(f())return;await delay()}throw Error("Timeout: "+label)}
+ function assert(v,label){if(!v)throw Error(label);passed.push(label)}
+ const W=()=>frame.contentWindow,D=()=>frame.contentDocument,$=s=>D().querySelector(s);
+ function click(s){const e=$(s);if(!e)throw Error("Missing "+s);e.click()}
+ function set(s,v){const el=$(s);if(!el)throw Error("Missing "+s);el.value=String(v);el.dispatchEvent(new (W().Event)("input",{bubbles:true}));el.dispatchEvent(new (W().Event)("change",{bubbles:true}))}
+ async function records(){return (await W().kakeiboDb.client.from("personal_finance_records").select("*")).data}
+ async function transactions(){return (await W().kakeiboDb.getInitialData()).transactions}
+ try{
+ await until(()=>$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("まだ返ってきていないお金"),"demo startup");
+ W().alert=m=>{throw Error("Unexpected alert: "+m)};
+ assert(D().title==="家計簿（デモ）","title");
+ assert(!W().supabase&&!Array.from(D().scripts).some(x=>/config\.js|supabase-client\.js|auth\.js/.test(x.src)),"no production client");
+ assert((await transactions()).length===108,"108 sample transactions");
+ const es=W().PersonalBusinessCore.entries(await transactions(),await records()).filter(e=>e.p.activity!=="none");
+ assert(["unsubmitted","submitted","partial","paid"].every(s=>es.some(e=>e.status===s&&e.valid)),"four reimbursement states");
+ assert(es.reduce((a,b)=>a+b.remaining,0)===16400,"sample outstanding 16400");
+ click('.nav-item[data-go="analysis"]');click('[data-screen="analysis"] [data-preset="three"]');
+ assert($("#analysisStartMonth").value<$("#analysisEndMonth").value,"three-month filter");
+ click('[data-screen="analysis"] [data-preset="current"]');assert($("#analysisStartMonth").value===$("#analysisEndMonth").value,"single-month filter");
+ click('.nav-item[data-go="settings"]');assert(W().getComputedStyle($("#shareSettingsButton")).display==="none"&&W().getComputedStyle($("#cardSettingsButton")).display==="none","shared settings hidden");
+ click('.nav-item[data-go="home"]');await delay();click('.demo-guide summary');click('.demo-guide [data-open="manualExpenseDialog"]');
+ await until(()=>$("#manualExpenseDialog").open,"manual dialog");
+ assert(W().getComputedStyle($("#manualExpenseSplit")).display==="none","split hidden");
+ set("#manualExpenseName","TEST 活動経費");set("#manualExpenseAmount",3000);
+ set("#manualExpenseCategory","仕事");set("#manualExpenseDialog [data-act-kind]","activity");set("#manualExpenseDialog [data-act-amount]",2400);
+ $("#manualExpenseForm").requestSubmit();await until(()=>!$("#manualExpenseDialog").open,"manual save");
+ const tx=(await transactions()).find(x=>x.merchant_name==="TEST 活動経費");
+ assert(tx&&tx.scope==="mine"&&tx.payer==="me","personal transaction stored");
+ const rec=(await records()).find(x=>x.id==="tx:"+tx.id);
+ assert(rec&&rec.payload.parts[0].expected===2400&&rec.payload.parts[0].tax==="review","activity stored and tax unconfirmed");
+ click('.nav-item[data-go="money"]');await until(()=>$("#personalFinance").textContent.includes("TEST 活動経費"),"activity visible");
+ assert($("#personalFinance").textContent.includes("18,800"),"outstanding updates");
+ click('#personalFinance [data-pf-action="tab"][data-id="tax"]');assert($("#personalFinance").textContent.includes("事業所得"),"tax screen");
+ click('.nav-item[data-go="transactions"]');await until(()=>$("#allTransactions").textContent.includes("TEST 活動経費"),"ledger row");
+ const btn=D().querySelector('[data-edit-tx="'+tx.id+'"]');assert(!!btn,"editable row");btn.click();await until(()=>$("#classifyDialog").open&&!$("#classifyDialog button[value=save]").disabled,"edit open");
+ assert($("#classifyDialog [data-act-amount]").value==="2400","activity retained in edit");
+ set("#classifyDialog [data-act-amount]",2000);$("#classifyForm").requestSubmit();await until(()=>!$("#classifyDialog").open,"edit saved");
+ assert((await records()).find(x=>x.id==="tx:"+tx.id).payload.parts[0].expected===2000,"activity edited");
+ frame.src="../portfolio.html?reset-test=1";
+ await until(()=>$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("まだ返ってきていないお金"),"reload");
+ assert((await transactions()).length===108,"reload resets demo");
+ result.textContent="TEST_PASS\n"+passed.join("\n");
+ }catch(e){result.textContent="TEST_FAIL "+e.message+"\n"+passed.join("\n")}
+})();
+</script></body></html>
