@@ -288,6 +288,14 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
     .personal-ledger #personalFinance .pf-actions>button{width:100%;min-width:0}
     .personal-ledger #personalFinanceDialog .pf-form-actions>button{font-size:15px}
     .personal-ledger #personalFinanceDialog .pf-form-actions>button[hidden]{display:none!important}
+
+    /* Clear separation between date navigation and period shortcuts. */
+    .personal-ledger .demo-period-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;min-width:0}
+    .personal-ledger .demo-period-stack .demo-period-nav,
+    .personal-ledger .demo-period-stack .demo-period-presets{gap:6px;margin:0;align-items:stretch;min-width:0}
+    .personal-ledger .demo-period-stack button{margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:0;text-align:center;line-height:1.3}
+    .personal-ledger .demo-period-stack .demo-period-nav button{min-height:44px}
+    .personal-ledger .demo-period-stack .demo-period-presets button{min-height:40px;padding:8px 2px}
 </style>
 </head>
 <body>
@@ -993,6 +1001,8 @@ function installPortfolioPeriods(){
     parent.classList.add("demo-period-control");
     for(const el of [a,b])el.tabIndex=-1;
     const bar=document.createElement("div");
+    bar.className="demo-period-stack";
+    let preferredPreset=null;
     bar.innerHTML='<div class="demo-period-nav"><button type="button" class="demo-period-arrow" data-step="-1" aria-label="前の期間">‹</button><button type="button" class="demo-period-label" aria-label="表示期間を選択"></button><button type="button" class="demo-period-arrow" data-step="1" aria-label="次の期間">›</button></div><div class="demo-period-presets"><button type="button" data-preset="current">今月</button><button type="button" data-preset="previous">先月</button><button type="button" data-preset="three">3か月</button><button type="button" data-preset="all">全期間</button></div>';
     parent.appendChild(bar);
     const label=bar.querySelector(".demo-period-label"),prev=bar.querySelector('[data-step="-1"]'),next=bar.querySelector('[data-step="1"]');
@@ -1001,14 +1011,17 @@ function installPortfolioPeriods(){
     function getPreset(k){const {min,max}=limits();if(!min)return null;const now=monthKey(new Date()),end=now>max?max:now<min?min:now;const clamp=v=>v<min?min:v>max?max:v;
       if(k==="current")return [end,end];if(k==="previous"){const p=clamp(shift(end,-1));return [p,p];}if(k==="three")return [clamp(shift(end,-2)),end];return [min,max];}
     function refresh(){const {min,max}=limits();if(!a.value||!b.value){label.textContent="期間を選択";label.disabled=true;prev.disabled=next.disabled=true;return;}label.disabled=false;label.textContent=rangeText(a.value,b.value)+" ▾";prev.disabled=a.value<=min;next.disabled=b.value>=max;
-      for(const btn of bar.querySelectorAll("[data-preset]")){const p=getPreset(btn.dataset.preset);btn.disabled=!p||(btn.dataset.preset==="previous"&&p[0]===getPreset("current")[0]);btn.setAttribute("aria-pressed",String(!!p&&p[0]===a.value&&p[1]===b.value));}}
+      const matches=["current","previous","three","all"].filter(k=>{const p=getPreset(k);return !!p&&p[0]===a.value&&p[1]===b.value;});
+      const selected=matches.includes(preferredPreset)?preferredPreset:(matches[0]||null);
+      preferredPreset=selected;
+      for(const btn of bar.querySelectorAll("[data-preset]")){const p=getPreset(btn.dataset.preset);btn.disabled=!p||(btn.dataset.preset==="previous"&&p[0]===getPreset("current")[0]);btn.setAttribute("aria-pressed",String(btn.dataset.preset===selected));}}
     function apply(s,e){const {v}=limits();if(!v.includes(s)||!v.includes(e)||s>e)return;
       // Set the outer edge first so the existing change handlers cannot clamp the other edge away.
       const set=(el,val)=>{el.value=val;el.dispatchEvent(new Event("change",{bubbles:true}));};
       if(s>b.value){set(b,e);set(a,s);}else{set(a,s);set(b,e);}refresh();}
-    function move(n){const {v}=limits(),i=v.indexOf(a.value),j=v.indexOf(b.value);if(i<0||j<0)return;const length=j-i+1;const first=Math.max(0,Math.min(v.length-length,i+n*length));apply(v[first],v[first+length-1]);}
+    function move(n){preferredPreset=null;const {v}=limits(),i=v.indexOf(a.value),j=v.indexOf(b.value);if(i<0||j<0)return;const length=j-i+1;const first=Math.max(0,Math.min(v.length-length,i+n*length));apply(v[first],v[first+length-1]);}
     prev.onclick=()=>move(-1);next.onclick=()=>move(1);
-    bar.querySelectorAll("[data-preset]").forEach(btn=>btn.onclick=()=>{const p=getPreset(btn.dataset.preset);if(p)apply(...p);});
+    bar.querySelectorAll("[data-preset]").forEach(btn=>btn.onclick=()=>{const p=getPreset(btn.dataset.preset);if(p){preferredPreset=btn.dataset.preset;apply(...p);}});
     label.onclick=()=>{
       const {v,min,max}=limits();if(!v.length)return;
       let s=a.value,e=b.value,y=Number(e.slice(0,4)),pickingEnd=false;
@@ -1019,7 +1032,7 @@ function installPortfolioPeriods(){
       function draw(){d.querySelector(".demo-year").textContent=y+"年";info.textContent=(pickingEnd?"終了月を選択（同じ月も可）":"開始月を選択")+" ／ "+rangeText(s,e);d.querySelector('[data-year="-1"]').disabled=y<=Number(min.slice(0,4));d.querySelector('[data-year="1"]').disabled=y>=Number(max.slice(0,4));grid.replaceChildren();
         for(let m=1;m<=12;m++){const key=y+"-"+String(m).padStart(2,"0"),btn=document.createElement("button");btn.type="button";btn.textContent=m+"月";btn.disabled=!v.includes(key);btn.classList.toggle("is-between",key>=s&&key<=e);btn.classList.toggle("is-edge",key===s||key===e);btn.setAttribute("aria-pressed",String(key>=s&&key<=e));btn.onclick=()=>{if(!pickingEnd){s=e=key;pickingEnd=true;}else{if(key<s){e=s;s=key;}else e=key;pickingEnd=false;}draw();};grid.appendChild(btn);}}
       d.querySelectorAll("[data-year]").forEach(btn=>btn.onclick=()=>{y+=Number(btn.dataset.year);draw();});
-      d.querySelector(".demo-cancel").onclick=()=>d.close();d.querySelector(".demo-apply").onclick=()=>{d.close();apply(s,e);};d.addEventListener("close",()=>d.remove(),{once:true});draw();d.showModal();
+      d.querySelector(".demo-cancel").onclick=()=>d.close();d.querySelector(".demo-apply").onclick=()=>{d.close();preferredPreset=null;apply(s,e);};d.addEventListener("close",()=>d.remove(),{once:true});draw();d.showModal();
     };
     new MutationObserver(refresh).observe(a,{childList:true,subtree:true});
     refreshers.push(refresh);refresh();
