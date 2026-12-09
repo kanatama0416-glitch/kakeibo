@@ -36,12 +36,12 @@
  assert($("#personalFinance").textContent.includes("18,800"),"outstanding updates");
  click('#personalFinance [data-pf-action="tab"][data-id="tax"]');assert($("#personalFinance").textContent.includes("事業所得"),"tax screen");
  click('.nav-item[data-go="transactions"]');await until(()=>$("#allTransactions").textContent.includes("TEST 活動経費"),"ledger row");
- const btn=D().querySelector('[data-edit-tx="'+tx.id+'"]');assert(!!btn,"editable row");btn.click();await until(()=>$("#classifyDialog").open&&!$("#classifyDialog button[value=save]").disabled,"edit open");
+ const btn=D().querySelector('[data-edit-tx="'+tx.id+'"]');assert(!!btn,"editable row");btn.click();await until(()=>$("#classifyDialog").open&&$("#classifyDialog [data-act-kind]").value==="activity"&&$("#classifyDialog [data-act-amount]").value==="2400"&&!$("#classifyDialog button[value=save]").disabled,"edit data loaded");
  assert($("#classifyDialog [data-act-amount]").value==="2400","activity retained in edit");
  set("#classifyDialog [data-act-amount]",2000);$("#classifyForm").requestSubmit();await until(()=>!$("#classifyDialog").open,"edit saved");
  assert((await records()).find(x=>x.id==="tx:"+tx.id).payload.parts[0].expected===2000,"activity edited");
  frame.src="../portfolio.html?reset-test=1";
- await until(()=>$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("まだ返ってきていないお金"),"reload");
+ await until(()=>W().location.search.includes("reset-test=1")&&$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("まだ返ってきていないお金"),"reload");
  assert((await transactions()).length===108,"reload resets demo");
  result.textContent="TEST_PASS\n"+passed.join("\n");
  }catch(e){result.textContent="TEST_FAIL "+e.message+"\n"+passed.join("\n")}
