@@ -20,6 +20,12 @@
  assert(es.reduce((a,b)=>a+b.remaining,0)===16400,"sample outstanding 16400");
  click('.nav-item[data-go="analysis"]');click('[data-screen="analysis"] [data-preset="three"]');
  assert($("#analysisStartMonth").value<$("#analysisEndMonth").value,"three-month filter");
+ const periodNav=$('[data-screen="analysis"] .demo-period-nav'),periodPresets=$('[data-screen="analysis"] .demo-period-presets');
+ assert(periodPresets.getBoundingClientRect().top-periodNav.getBoundingClientRect().bottom>=9,"period rows have visible separation");
+ const selected=()=>Array.from(periodPresets.querySelectorAll('button[aria-pressed="true"]')).map(b=>b.dataset.preset).join(",");
+ assert(selected()==="three","only three-month shortcut selected");
+ click('[data-screen="analysis"] [data-preset="all"]');assert(selected()==="all","only all-period shortcut selected");
+
  click('[data-screen="analysis"] [data-preset="current"]');assert($("#analysisStartMonth").value===$("#analysisEndMonth").value,"single-month filter");
  click('.nav-item[data-go="settings"]');assert(W().getComputedStyle($("#shareSettingsButton")).display==="none"&&W().getComputedStyle($("#cardSettingsButton")).display==="none","shared settings hidden");
  click('.nav-item[data-go="home"]');await delay();click('.demo-guide summary');click('.demo-guide [data-open="manualExpenseDialog"]');
