@@ -28,7 +28,12 @@
 
  click('[data-screen="analysis"] [data-preset="current"]');assert($("#analysisStartMonth").value===$("#analysisEndMonth").value,"single-month filter");
  click('.nav-item[data-go="settings"]');assert(W().getComputedStyle($("#shareSettingsButton")).display==="none"&&W().getComputedStyle($("#cardSettingsButton")).display==="none","shared settings hidden");
- click('.nav-item[data-go="home"]');await delay();click('.demo-guide summary');click('.demo-guide [data-open="manualExpenseDialog"]');
+ click('.nav-item[data-go="home"]');await delay();
+ assert($(".demo-intro").getBoundingClientRect().height>0&&$(".demo-home-add").getBoundingClientRect().height>=48,"home intro and primary action visible without opening a guide");
+ click('.demo-guide [data-go="analysis"]');assert($('[data-screen="analysis"]').classList.contains("active"),"home analysis shortcut works");
+ click('.nav-item[data-go="home"]');click('.demo-guide [data-go="money"]');await until(()=>$(".demo-activity-flow")&&$('[data-screen="money"]').classList.contains("active"),"home activity shortcut and guide");
+ assert($(".demo-activity-flow").querySelectorAll("li").length===4&&$(".demo-activity-flow").getBoundingClientRect().height>0,"four-step activity guide visible");
+ click('.nav-item[data-go="home"]');await delay();click('.demo-guide [data-open="manualExpenseDialog"]');
  await until(()=>$("#manualExpenseDialog").open,"manual dialog");
  assert(W().getComputedStyle($("#manualExpenseSplit")).display==="none","split hidden");
  set("#manualExpenseName","TEST 活動経費");set("#manualExpenseAmount",3000);
