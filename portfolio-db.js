@@ -72,8 +72,62 @@
     ]
   };
 
-  data.transactions=[];data.categories=[{id:1,name:"食費",icon:"🛒"},{id:2,name:"住居費",icon:"🏠"},{id:3,name:"交通",icon:"🚃"},{id:4,name:"日用品",icon:"🧴"},{id:5,name:"通信費",icon:"📱"},{id:6,name:"外食",icon:"☕"},{id:7,name:"仕事",icon:"💼"}];data.merchant_rules=[];data.cards=[];data.import_batches=[];data.initial_expenses=[];data.repayment_plan=null;data.repayment_amounts=[];data.members=[{member_key:"me",display_name:"デモユーザー",email:"demo@example.com"}];for(var m=-2;m<=0;m++){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()+m);var prefix=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");[[1,"家賃",62000,"住居費"],[2,"スーパー",4800,"食費"],[3,"出張交通費",8500,"交通"],[4,"制作用品",3200,"仕事"],[5,"携帯電話",2980,"通信費"],[6,"カフェ",1200,"外食"],[7,"日用品店",2300,"日用品"],[8,"スーパー",5600,"食費"]].forEach(function(x){data.transactions.push({id:900+m*100+x[0],date:prefix+"-"+String(Math.min(x[0],new Date().getDate())).padStart(2,"0"),merchant_name:x[1],amount:x[2],category_name:x[3],scope:"mine",payer:"me",status:"confirmed",source:"manual",memo:"サンプル"});});}
-var auditLogs = [];
+  // Portfolio sample only. Multiple merchants and repeated visits in every month.
+  data.transactions=[];
+  data.categories=[
+    {id:1,name:"食費",icon:"🛒"},{id:2,name:"家賃",icon:"🏠"},{id:3,name:"交通費",icon:"🚃"},{id:4,name:"日用品",icon:"🧴"},{id:5,name:"通信・サブスク",icon:"📱"},{id:6,name:"外食",icon:"☕"},{id:7,name:"仕事",icon:"💼"},{id:8,name:"光熱費",icon:"💡"},{id:9,name:"趣味・娯楽",icon:"🎨"},{id:10,name:"医療費",icon:"🏥"},{id:11,name:"衣服・美容",icon:"👕"},{id:12,name:"保険料",icon:"🛡️"}
+  ];
+  data.merchant_rules=[];data.cards=[];data.import_batches=[];data.initial_expenses=[];data.repayment_plan=null;data.repayment_amounts=[];data.members=[{member_key:"me",display_name:"デモユーザー",email:"demo@example.com"}];
+  var demoItems=[
+    [1,"家賃",62000,"家賃",1],
+    [2,"まちのスーパー",4800,"食費",2],
+    [3,"出張交通費",8500,"交通費",3],
+    [4,"制作用品店",3200,"仕事",4],
+    [5,"携帯電話",2980,"通信・サブスク",5],
+    [6,"喫茶こもれび",1200,"外食",6],
+    [7,"暮らしの雑貨店",2300,"日用品",7],
+    [8,"まちのスーパー",5600,"食費",8],
+    [9,"青果店",1380,"食費",3],
+    [10,"駅前ベーカリー",760,"食費",5],
+    [11,"青果店",920,"食費",9],
+    [12,"コンビニ",540,"食費",7],
+    [13,"定食屋",980,"外食",2],
+    [14,"喫茶こもれび",680,"外食",9],
+    [15,"パスタ店",1480,"外食",8],
+    [16,"ドラッグストア",1680,"日用品",2],
+    [17,"ドラッグストア",960,"日用品",8],
+    [18,"ホームセンター",1320,"日用品",5],
+    [19,"鉄道",840,"交通費",2],
+    [20,"路線バス",480,"交通費",6],
+    [21,"鉄道",1260,"交通費",9],
+    [22,"電気料金",4200,"光熱費",4],
+    [23,"ガス料金",2800,"光熱費",7],
+    [24,"水道料金",1900,"光熱費",8],
+    [25,"インターネット",3980,"通信・サブスク",1],
+    [26,"音楽サブスク",980,"通信・サブスク",6],
+    [27,"映画館",1800,"趣味・娯楽",3],
+    [28,"書店",1650,"趣味・娯楽",5],
+    [29,"美術館",1200,"趣味・娯楽",9],
+    [30,"印刷サービス",2400,"仕事",6],
+    [31,"制作用品店",1800,"仕事",9],
+    [32,"クリニック",1500,"医療費",4],
+    [33,"薬局",820,"医療費",4],
+    [34,"衣料品店",3900,"衣服・美容",8],
+    [35,"美容室",4800,"衣服・美容",5],
+    [36,"医療保険",3100,"保険料",1]
+  ];
+  for(var m=-2;m<=0;m++){
+    var d=new Date();d.setDate(1);d.setMonth(d.getMonth()+m);
+    var prefix=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+    var last=m===0?new Date().getDate():new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
+    demoItems.forEach(function(x){
+      var day=Math.min(last,x[4]+(m<0?(x[0]%4)*5:0));
+      var amount=x[2];
+      if(m<0&&["家賃","通信・サブスク","保険料"].indexOf(x[3])===-1&&x[0]!==3&&x[0]!==4)amount=Math.round(amount*(1+m*.06+(x[0]%3)*.04)/10)*10;
+      data.transactions.push({id:900+m*100+x[0],date:prefix+"-"+String(day).padStart(2,"0"),merchant_name:x[1],amount:amount,category_name:x[3],scope:"mine",payer:"me",status:"confirmed",source:"manual",memo:"サンプル"});
+    });
+  }
+  var auditLogs = [];
   var ids = { transaction:1000, initial:100, category:100, rule:100, carry:100, settlement:100, repaymentAmount:100, repayment:100, card:10, batch:10, recurring:10 };
 
   function now() { return new Date().toISOString(); }
@@ -369,6 +423,8 @@ const date=(offset,day)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth(
 for(let m=-2;m<=0;m++){add("income:"+m,"income",{title:"制作業務",type:"business",amount:240000+m*5000,date:date(m,1),accrualDate:date(m,1),project:"デザイン制作"});}
 add("tx:903","transaction",{tax:"advance",activity:"advance",expected:8500,percent:100,receipt:"saved",activityCategory:"旅費交通費"},903);
 add("tx:904","transaction",{tax:"business",activity:"none",expected:0,percent:100,account:"消耗品費",receipt:"saved",project:"デザイン制作"},904);
+add("tx:930","transaction",{tax:"advance",activity:"advance",expected:2400,percent:100,receipt:"saved",activityCategory:"印刷費",status:"submitted"},930);
+add("tx:931","transaction",{tax:"business",activity:"none",expected:0,percent:100,account:"消耗品費",receipt:"saved",project:"デザイン制作"},931);
 add("budget:1","budget",{year:new Date().getFullYear()-(new Date().getMonth()<3?1:0),category:"旅費交通費",amount:120000});
 db.client={from(table){if(table!=="personal_finance_records")throw Error("Demo only");let op="select",value,filters=[],single=false,range=null;const q={select(){return q},order(){return q},range(a,b){range=[a,b];return q},eq(k,v){filters.push([k,v]);return q},single(){single=true;return q},insert(v){op="insert";value=v;return q},update(v){op="update";value=v;return q},delete(){op="delete";return q},then(resolve,reject){try{let found=rows.filter(r=>filters.every(([k,v])=>r[k]===v));if(op==="insert"){found=[JSON.parse(JSON.stringify(value))];rows.push(...found)}if(op==="update")found.forEach(r=>Object.assign(r,JSON.parse(JSON.stringify(value))));if(op==="delete")found.forEach(r=>rows.splice(rows.indexOf(r),1));if(range)found=found.slice(range[0],range[1]+1);return Promise.resolve({data:JSON.parse(JSON.stringify(single?found[0]||null:found)),error:single&&!found.length?{message:"明細なし"}:null}).then(resolve,reject)}catch(e){return Promise.reject(e).then(resolve,reject)}}};return q;}};
 })();
