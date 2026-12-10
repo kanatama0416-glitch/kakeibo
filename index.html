@@ -227,7 +227,94 @@
     .personal-ledger .pf-entry-status{font-size:13px;color:#51465b;margin:0;line-height:1.5}
     .personal-ledger #pfSavedNotice{position:fixed;z-index:9999;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);padding:12px 16px;border-radius:12px;background:#314c3d;color:#fff;font-size:14px;line-height:1.5;box-shadow:0 4px 18px #0003;text-align:center}
     .personal-ledger #pfSavedNotice[hidden]{display:none}
-</style>
+    /* Portfolio: compact period navigator; original selects remain the app state bridge. */
+    .personal-ledger .analysis-range-control.demo-period-control{display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:10px 0;margin:0 0 14px;background:transparent;border:0;box-shadow:none}
+    .demo-period-control>label:not(.ledger-category-field),.demo-period-control>.analysis-range-separator{display:none!important}
+    .demo-period-control .ledger-category-field{width:100%}
+    .demo-period-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:5px;align-items:center}
+    .demo-period-nav button,.demo-period-presets button,.demo-month-grid button,.demo-period-dialog button{font:inherit;cursor:pointer;color:#654278}
+    .demo-period-nav button{min-height:44px;border:1px solid #e3d9e9;border-radius:11px;background:white;font-weight:700}
+    .demo-period-nav button:disabled{opacity:.35;cursor:default}
+    .demo-period-nav .demo-period-label{font-size:14px;line-height:1.35;white-space:normal;padding:5px 3px}
+    .demo-period-nav .demo-period-arrow{font-size:24px}
+    .demo-period-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+    .demo-period-presets button{border:0;border-radius:8px;background:#eee6f2;padding:10px 2px;font-size:12px;font-weight:700;min-height:40px;white-space:nowrap}
+    .demo-period-presets button[aria-pressed=true]{background:#78518f;color:white}
+    .demo-period-dialog{width:min(420px,calc(100% - 28px));max-width:calc(100% - 28px);max-height:86dvh;overflow:auto;border:1px solid #e3d9e9;border-radius:18px;padding:18px;background:white;color:#35313a;box-sizing:border-box}
+    .demo-period-dialog::backdrop{background:#33273f66}
+    .demo-period-dialog h3{margin:0 0 6px;font-size:18px}
+    .demo-period-dialog p{margin:0 0 12px;font-size:13px;line-height:1.5;color:#73677a}
+    .demo-period-dialog .demo-year-nav{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;text-align:center;margin:10px 0}
+    .demo-period-dialog .demo-year-nav button{background:#f3edf6;border:0;border-radius:8px;min-height:44px;font-size:22px}
+    .demo-period-dialog button:disabled{opacity:.25;cursor:default}
+    .demo-month-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+    .demo-month-grid button{min-height:46px;border:1px solid transparent;background:#f6f1f8;border-radius:8px;font-size:14px}
+    .demo-month-grid button.is-between{background:#eadcf2}
+    .demo-month-grid button.is-edge{background:#78518f;color:white;font-weight:700}
+    .demo-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+    .demo-dialog-actions button{min-height:44px;border:1px solid #e3d9e9;border-radius:10px;background:white;font-weight:700}
+    .demo-dialog-actions .demo-apply{background:#78518f;color:white;border-color:#78518f}
+
+  
+
+
+/* Portfolio demo: keep the personal workflow, remove inherited shared-ledger controls. */
+html.personal-ledger [data-screen="home"] .metrics-grid,
+html.personal-ledger [data-screen="transactions"] [data-filter="shared"],
+html.personal-ledger [data-screen="transactions"] [data-filter="advance"],
+html.personal-ledger [data-screen="transactions"] [data-filter="excluded"],
+html.personal-ledger #merchantRuleScope,
+html.personal-ledger #merchantRuleScopeLabel,
+html.personal-ledger #shareSettingsButton,
+html.personal-ledger #cardSettingsButton {display:none!important}
+html.personal-ledger [data-screen="transactions"] .latest-import-action{display:flex!important}
+.demo-guide{margin:0 0 16px;padding:8px 0 14px;border-bottom:1px solid #e8dfed;color:#594e62}
+.demo-guide summary{cursor:pointer;font-size:14px;font-weight:800;color:#654278;line-height:1.6;padding:4px 0}
+.demo-guide p{font-size:13px;line-height:1.65;margin:6px 0 10px}
+.demo-guide-actions{display:flex;flex-wrap:wrap;gap:8px}
+.demo-guide-actions button{background:#eee6f2;border:0;border-radius:8px;color:#654278;font:inherit;font-weight:700;font-size:12px;padding:9px 12px;min-height:40px}
+
+
+    /* Align adjacent primary/secondary actions; the shared primary button has a standalone top margin. */
+    .personal-ledger #personalFinance .pf-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch;gap:8px}
+    .personal-ledger #personalFinance .pf-actions>button,
+    .personal-ledger #personalFinanceDialog .pf-form-actions>button{margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;align-self:stretch;min-height:48px;padding:10px 6px;border:0;border-radius:12px;line-height:1.35;text-align:center;font-size:13px}
+    .personal-ledger #personalFinance .pf-actions>button{width:100%;min-width:0}
+    .personal-ledger #personalFinanceDialog .pf-form-actions>button{font-size:15px}
+    .personal-ledger #personalFinanceDialog .pf-form-actions>button[hidden]{display:none!important}
+
+    /* Clear separation between date navigation and period shortcuts. */
+    .personal-ledger .demo-period-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%;min-width:0}
+    .personal-ledger .demo-period-stack .demo-period-nav,
+    .personal-ledger .demo-period-stack .demo-period-presets{gap:6px;margin:0;align-items:stretch;min-width:0}
+    .personal-ledger .demo-period-stack button{margin:0;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-width:0;text-align:center;line-height:1.3}
+    .personal-ledger .demo-period-stack .demo-period-nav button{min-height:44px}
+    .personal-ledger .demo-period-stack .demo-period-presets button{min-height:40px;padding:8px 2px}
+
+    .personal-ledger .demo-intro{margin:0 0 15px;padding:3px 0}
+    .personal-ledger .demo-intro h2{font-size:clamp(16px,4.3vw,19px);font-weight:800;line-height:1.5;margin:0 0 5px;letter-spacing:-.025em}
+    .personal-ledger .demo-intro p{margin:0;font-size:12px;line-height:1.5;color:#73677a}
+    .personal-ledger .demo-guide{margin:14px 0 12px;padding:0 0 13px;border-bottom:1px solid #e8dfed}
+    .personal-ledger .demo-guide-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .personal-ledger .demo-guide-actions button{margin:0;box-sizing:border-box;min-width:0;display:flex;align-items:center;justify-content:center;line-height:1.4;border-radius:13px;font-size:14px;min-height:48px;padding:10px 8px;gap:8px}
+    .personal-ledger .demo-guide-actions .demo-home-add{grid-column:1/-1;background:#78518f;color:white;font-weight:800;min-height:48px}
+    .personal-ledger .demo-guide-actions .demo-home-secondary{background:#fff;border:1px solid #e3d9e9;color:#654278;text-align:left;min-height:62px}
+    .personal-ledger .demo-home-secondary svg{width:22px;height:22px;flex:none}
+    .personal-ledger .demo-home-secondary span{display:grid;gap:3px;min-width:0;font-size:13px;font-weight:750}
+    .personal-ledger .demo-home-secondary small{font-size:10px;color:#746a7a;font-weight:500;line-height:1.4}
+    .personal-ledger .demo-guide .demo-feature-note{margin:9px 0 0;color:#73677a;font-size:11px;line-height:1.6}
+    .personal-ledger .demo-activity-flow{margin:0 0 15px;padding:0 0 13px;border-bottom:1px solid #dfd4e5}
+    .personal-ledger .demo-activity-flow ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+    .personal-ledger .demo-activity-flow li{position:relative;text-align:center;color:#654278;font-size:12px;font-weight:750;line-height:1.5}
+    .personal-ledger .demo-activity-flow li:not(:last-child)::after{content:"›";position:absolute;right:-8px;top:0;color:#a58ab5}
+    .personal-ledger .demo-activity-flow p{margin:8px 0 0;font-size:11px;line-height:1.55;color:#73677a}
+    @media(max-width:350px){.personal-ledger .demo-home-secondary svg{width:18px;height:18px}.personal-ledger .demo-home-secondary span{font-size:12px}.personal-ledger .demo-activity-flow li{font-size:11px}}
+
+    .demo-intro,.demo-guide{display:none}
+    html.personal-ledger .demo-intro,html.personal-ledger .demo-guide{display:block}
+    html.personal-ledger [data-screen="home"] .settlement-card [data-open="breakdownDialog"]{display:none!important}
+    html.personal-ledger #merchantRuleScopeLabel{display:none!important}
+    </style>
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -307,6 +394,7 @@
     <div id="testModeBanner" class="test-mode-banner hidden">テスト環境｜10月・11月・12月のダミーデータです。本番DBには保存されません。</div>
     <main>
       <section class="screen active" data-screen="home">
+        <div class="demo-intro"><h2>日々の家計から活動経費、確定申告まで。</h2><p>生活費と仕事のお金を、ひとつの家計簿で管理。</p></div>
         <article id="importReminderCard" class="import-reminder-card hidden" aria-live="polite">
           <div class="import-reminder-text">
             <strong id="importReminderTitle">カード明細を読み込みましょう</strong>
@@ -345,6 +433,14 @@
           <button class="white-button" type="button" data-open="breakdownDialog">内訳を見る</button>
         </article>
 
+        <section class="demo-guide" aria-label="よく使う操作">
+          <div class="demo-guide-actions">
+            <button type="button" class="demo-home-add" data-personal-open="manualExpenseDialog"><span>＋ 支出を登録する</span></button>
+            <button type="button" class="demo-home-secondary" data-personal-go="analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v9h9M21 15a9 9 0 1 1-12-12M15 3a6 6 0 0 1 6 6"/></svg><span>支出を分析<small>費目・月ごとの比較</small></span></button>
+            <button type="button" class="demo-home-secondary" data-personal-go="money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M15 13h6v4h-6z"/></svg><span>活動経費を管理<small>申請・入金・精算</small></span></button>
+          </div>
+          <p class="demo-feature-note">カード明細の取込・自動分類にも対応。事業管理では確定申告に向けた収支も整理できます。</p>
+        </section>
         <div class="personal-cost-only">
           <div class="personal-cost-pair">
             <article class="metric-card"><span>固定費</span><strong id="personalHomeFixed">—</strong><small>選択月の合計</small></article>
@@ -606,7 +702,7 @@
       <section class="screen" data-screen="settings">
         <div class="page-heading">
           <h2>設定</h2>
-          <p>費目・店舗ルール・負担割合を管理</p>
+          <p id="settingsDescription">費目・店舗ルール・負担割合を管理</p>
         </div>
         <div class="settings-card">
           <button id="shareSettingsButton" type="button" data-online-only><span><strong>共同費の基本負担</strong></span><b>›</b></button>
@@ -687,7 +783,7 @@
         </select>
       </label>
       <label id="merchantRuleCategoryLabel">費目<select id="merchantRuleCategory"></select></label>
-      <label>支出区分
+      <label id="merchantRuleScopeLabel">支出区分
         <select id="merchantRuleScope">
           <option value="shared">共同生活費</option>
           <option value="excluded">対象外（個人の買い物）</option>
@@ -917,6 +1013,81 @@
   <script src="./config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+(function(){
+"use strict";
+if(new URLSearchParams(location.search).get("mode")!=="personal")return;
+function installPersonalPeriods(){
+  const format=v=>v?Number(v.slice(0,4))+"年"+Number(v.slice(5))+"月":"";
+  const rangeText=(a,b)=>a===b?format(a):(a.slice(0,4)===b.slice(0,4)?format(a)+"〜"+Number(b.slice(5))+"月":format(a)+"〜"+format(b));
+  const monthKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
+  const shift=(v,n)=>{const [y,m]=v.split("-").map(Number);return monthKey(new Date(y,m-1+n,1));};
+  const pairs=[["analysisStartMonth","analysisEndMonth"],["ledgerCategoryStart","ledgerCategoryEnd"]];
+  const refreshers=[];
+  for(const [startId,endId] of pairs){
+    const a=document.getElementById(startId),b=document.getElementById(endId);if(!a||!b)continue;const parent=a.parentElement.parentElement;
+    parent.classList.add("demo-period-control");
+    for(const el of [a,b])el.tabIndex=-1;
+    const bar=document.createElement("div");
+    bar.className="demo-period-stack";
+    let preferredPreset=null;
+    bar.innerHTML='<div class="demo-period-nav"><button type="button" class="demo-period-arrow" data-step="-1" aria-label="前の期間">‹</button><button type="button" class="demo-period-label" aria-label="表示期間を選択"></button><button type="button" class="demo-period-arrow" data-step="1" aria-label="次の期間">›</button></div><div class="demo-period-presets"><button type="button" data-preset="current">今月</button><button type="button" data-preset="previous">先月</button><button type="button" data-preset="three">3か月</button><button type="button" data-preset="all">全期間</button></div>';
+    parent.appendChild(bar);
+    const label=bar.querySelector(".demo-period-label"),prev=bar.querySelector('[data-step="-1"]'),next=bar.querySelector('[data-step="1"]');
+    const options=()=>Array.from(a.options).map(o=>o.value).filter(v=>/^\d{4}-\d{2}$/.test(v)).sort();
+    function limits(){const v=options();return {v,min:v[0],max:v[v.length-1]};}
+    function getPreset(k){const {min,max}=limits();if(!min)return null;const now=monthKey(new Date()),end=now>max?max:now<min?min:now;const clamp=v=>v<min?min:v>max?max:v;
+      if(k==="current")return [end,end];if(k==="previous"){const p=clamp(shift(end,-1));return [p,p];}if(k==="three")return [clamp(shift(end,-2)),end];return [min,max];}
+    function refresh(){const {min,max}=limits();if(!a.value||!b.value){label.textContent="期間を選択";label.disabled=true;prev.disabled=next.disabled=true;return;}label.disabled=false;label.textContent=rangeText(a.value,b.value)+" ▾";prev.disabled=a.value<=min;next.disabled=b.value>=max;
+      const matches=["current","previous","three","all"].filter(k=>{const p=getPreset(k);return !!p&&p[0]===a.value&&p[1]===b.value;});
+      const selected=matches.includes(preferredPreset)?preferredPreset:(matches[0]||null);
+      preferredPreset=selected;
+      for(const btn of bar.querySelectorAll("[data-preset]")){const p=getPreset(btn.dataset.preset);btn.disabled=!p||(btn.dataset.preset==="previous"&&p[0]===getPreset("current")[0]);btn.setAttribute("aria-pressed",String(btn.dataset.preset===selected));}}
+    function apply(s,e){const {v}=limits();if(!v.includes(s)||!v.includes(e)||s>e)return;
+      // Set the outer edge first so the existing change handlers cannot clamp the other edge away.
+      const set=(el,val)=>{el.value=val;el.dispatchEvent(new Event("change",{bubbles:true}));};
+      if(s>b.value){set(b,e);set(a,s);}else{set(a,s);set(b,e);}refresh();}
+    function move(n){preferredPreset=null;const {v}=limits(),i=v.indexOf(a.value),j=v.indexOf(b.value);if(i<0||j<0)return;const length=j-i+1;const first=Math.max(0,Math.min(v.length-length,i+n*length));apply(v[first],v[first+length-1]);}
+    prev.onclick=()=>move(-1);next.onclick=()=>move(1);
+    bar.querySelectorAll("[data-preset]").forEach(btn=>btn.onclick=()=>{const p=getPreset(btn.dataset.preset);if(p){preferredPreset=btn.dataset.preset;apply(...p);}});
+    label.onclick=()=>{
+      const {v,min,max}=limits();if(!v.length)return;
+      let s=a.value,e=b.value,y=Number(e.slice(0,4)),pickingEnd=false;
+      const d=document.createElement("dialog");d.className="demo-period-dialog";d.setAttribute("aria-label","期間を選択");
+      d.innerHTML='<h3>表示期間</h3><p class="demo-instruction"></p><div class="demo-year-nav"><button type="button" data-year="-1" aria-label="前年">‹</button><strong class="demo-year"></strong><button type="button" data-year="1" aria-label="翌年">›</button></div><div class="demo-month-grid"></div><div class="demo-dialog-actions"><button type="button" class="demo-cancel">キャンセル</button><button type="button" class="demo-apply">適用</button></div>';
+      document.body.appendChild(d);
+      const grid=d.querySelector(".demo-month-grid"),info=d.querySelector(".demo-instruction");
+      function draw(){d.querySelector(".demo-year").textContent=y+"年";info.textContent=(pickingEnd?"終了月を選択（同じ月も可）":"開始月を選択")+" ／ "+rangeText(s,e);d.querySelector('[data-year="-1"]').disabled=y<=Number(min.slice(0,4));d.querySelector('[data-year="1"]').disabled=y>=Number(max.slice(0,4));grid.replaceChildren();
+        for(let m=1;m<=12;m++){const key=y+"-"+String(m).padStart(2,"0"),btn=document.createElement("button");btn.type="button";btn.textContent=m+"月";btn.disabled=!v.includes(key);btn.classList.toggle("is-between",key>=s&&key<=e);btn.classList.toggle("is-edge",key===s||key===e);btn.setAttribute("aria-pressed",String(key>=s&&key<=e));btn.onclick=()=>{if(!pickingEnd){s=e=key;pickingEnd=true;}else{if(key<s){e=s;s=key;}else e=key;pickingEnd=false;}draw();};grid.appendChild(btn);}}
+      d.querySelectorAll("[data-year]").forEach(btn=>btn.onclick=()=>{y+=Number(btn.dataset.year);draw();});
+      d.querySelector(".demo-cancel").onclick=()=>d.close();d.querySelector(".demo-apply").onclick=()=>{d.close();preferredPreset=null;apply(s,e);};d.addEventListener("close",()=>d.remove(),{once:true});draw();d.showModal();
+    };
+    new MutationObserver(refresh).observe(a,{childList:true,subtree:true});
+    new MutationObserver(refresh).observe(b,{childList:true,subtree:true});
+    refreshers.push(refresh);refresh();
+  }
+  const sync=()=>requestAnimationFrame(()=>refreshers.forEach(f=>f()));
+  document.addEventListener("click",sync);document.addEventListener("change",sync);
+}
+installPersonalPeriods();
+document.getElementById("settingsDescription").textContent="費目・固定費・店舗ルールを管理";
+document.querySelectorAll("[data-personal-go]").forEach(btn=>btn.addEventListener("click",()=>document.querySelector('.nav-item[data-go="'+btn.dataset.personalGo+'"]')?.click()));
+document.querySelectorAll("[data-personal-open]").forEach(btn=>btn.addEventListener("click",()=>document.querySelector('[data-open="'+btn.dataset.personalOpen+'"]')?.click()));
+const attachFinance=()=>{
+  const finance=document.getElementById("personalFinance");
+  if(!finance)return false;
+  const flow=()=>{
+    const lead=finance.querySelector(".pf-lead");
+    if(!lead||!lead.textContent.includes("まだ返ってきていないお金")||finance.querySelector(".demo-activity-flow"))return;
+    const box=document.createElement("div");box.className="demo-activity-flow";box.setAttribute("aria-label","活動経費の精算の流れ");
+    box.innerHTML='<ol><li>支出登録</li><li>申請</li><li>入金登録</li><li>精算完了</li></ol><p>登録した明細を選び、申請と入金を記録すると未精算額が更新されます。</p>';
+    lead.after(box);
+  };
+  new MutationObserver(flow).observe(finance,{childList:true});flow();return true;
+};
+if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
+})();
+</script>
   <script src="./boot.js?v=20261207-ENTRY1"></script>
 </body>
 </html>
