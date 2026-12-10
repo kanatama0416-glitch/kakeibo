@@ -340,6 +340,12 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
 .personal-ledger .pf-note,.personal-ledger #personalFinanceDialog .pf-note,.personal-ledger .pf-row small,.personal-ledger .pf-lead>small,.personal-ledger .pf-metric span,.personal-ledger #personalFinanceDialog label,.personal-ledger .personal-entry-body label,.personal-ledger .settings-help,.personal-ledger .csv-help,.personal-ledger .personal-donut-note,.personal-ledger .pf-form-error{font-size:14px!important;line-height:1.5}
 .personal-ledger .demo-home-secondary small{display:none}
 .personal-ledger .personal-analysis-tx-meta,.personal-ledger .personal-category-percent,.personal-ledger .personal-merchant-count,.personal-ledger #personalAnalysisDetailsList .personal-analysis-cost-label{font-size:13px!important}
+.personal-ledger .transaction-edit-row{min-height:76px;padding:12px 14px;gap:12px}
+.personal-ledger .transaction-edit-row .tx-main{min-width:0;flex:1}
+.personal-ledger .transaction-edit-row .tx-main small{font-size:14px;line-height:1.4;white-space:nowrap}
+.personal-ledger .transaction-edit-row .tx-main strong{font-size:16px;line-height:1.4}
+.personal-ledger .transaction-edit-row .tx-side{flex-shrink:0}
+.personal-ledger #settingsDescription{display:none!important}
 </style>
 </head>
 <body>
@@ -420,7 +426,7 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
     <div id="testModeBanner" class="test-mode-banner hidden">テスト環境｜10月・11月・12月のダミーデータです。本番DBには保存されません。</div>
     <main>
       <section class="screen active" data-screen="home">
-        <div class="demo-intro"><h2>日々の家計から活動経費、確定申告まで。</h2><p>生活費と仕事のお金を、ひとつの家計簿で管理。</p></div>
+        
         <article id="importReminderCard" class="import-reminder-card hidden" aria-live="polite">
           <div class="import-reminder-text">
             <strong id="importReminderTitle">カード明細を読み込みましょう</strong>
@@ -469,8 +475,8 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
         </section>
         <div class="personal-cost-only">
           <div class="personal-cost-pair">
-            <article class="metric-card"><span>固定費</span><strong id="personalHomeFixed">—</strong><small>選択月の合計</small></article>
-            <article class="metric-card"><span>変動費</span><strong id="personalHomeVariable">—</strong><small>選択月の合計</small></article>
+            <article class="metric-card"><span>固定費</span><strong id="personalHomeFixed">—</strong></article>
+            <article class="metric-card"><span>変動費</span><strong id="personalHomeVariable">—</strong></article>
           </div>
         </div>
         <div class="metrics-grid">
@@ -1126,7 +1132,7 @@ installPersonalPeriods();
     }
     layoutPersonalEntry("classifyForm");layoutPersonalEntry("manualExpenseForm");
 
-document.getElementById("settingsDescription").textContent="費目・固定費・店舗ルールを管理";
+document.getElementById("settingsDescription").hidden=true;
 document.querySelectorAll("[data-personal-go]").forEach(btn=>btn.addEventListener("click",()=>document.querySelector('.nav-item[data-go="'+btn.dataset.personalGo+'"]')?.click()));
 document.querySelectorAll("[data-personal-open]").forEach(btn=>btn.addEventListener("click",()=>document.querySelector('[data-open="'+btn.dataset.personalOpen+'"]')?.click()));
 const attachFinance=()=>{
@@ -1144,6 +1150,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261210-DIRECT5"></script>
+  <script src="./boot.js?v=20261210-CLEAN6"></script>
 </body>
 </html>
