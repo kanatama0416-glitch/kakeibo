@@ -41,7 +41,7 @@ test("personal module syntax, isolation and actual loader",()=>{
  for(const match of read("index.html").matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
 });
 
-test("all five personal screens render from isolated ledger fixture",async()=>{
+test("three primary tabs and tax subpages render from isolated ledger fixture",async()=>{
  const code=fs.readFileSync(path.join(__dirname,"../../personal-finance.js"),"utf8");
  const els=[];
  const el=()=>({id:"",innerHTML:"",textContent:"",open:false,tagName:"DIV",events:{},appendChild(x){els.push(x)},addEventListener(k,f){this.events[k]=f}});
@@ -54,9 +54,9 @@ test("all five personal screens render from isolated ledger fixture",async()=>{
  window.KakeiboPersonalFinance.setTransactions([t(1,"2026-12-01",50000),{...t(2,"2026-12-01",90000,"shared"),merchant_name:"SHARED_SENTINEL"}],"2026-12");
  await window.KakeiboPersonalFinance.show();
  const root=els.find(x=>x.id==="personalFinance");
- for(const [key,expected] of [["overview","毎月の予定"],["activity","今年度の活動経費予算"],["advance","立替金の未返金額"],["income","勘定科目別"],["tax","立替金台帳"],["docs","原本一括ZIP"]]){
+ for(const [key,expected] of [["business","毎月の予定"],["activity","今年度の活動経費予算"],["income","勘定科目別"],["tax","立替金台帳"],["docs","原本一括ZIP"]]){
   await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:key}})}});
-  assert.ok(root.innerHTML.includes(expected),key);assert.ok(!root.innerHTML.includes("SHARED_SENTINEL"));
+  assert.ok(root.innerHTML.includes(expected),key);assert.deepEqual([...root.innerHTML.matchAll(/data-pf-action="tab" data-id="([^"]+)" aria-pressed=/g)].map(m=>m[1]),["activity","business","tax"]);assert.ok(!root.innerHTML.includes("SHARED_SENTINEL"));
  }
  assert.ok(home.innerHTML.includes("50,000"));assert.equal(label.textContent,"事業管理");
 });
