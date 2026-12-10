@@ -259,8 +259,10 @@ function openAdvanceList(){
  form("立替金",body,async function(){});dialog.querySelector(".pf-form-footer").hidden=true;
  dialog.querySelector(".pf-form-body").onclick=function(ev){var b=ev.target.closest("[data-pf-action]");if(!b)return;var a=b.dataset.pfAction,k=b.dataset.id;if(a==="pick")pick(false);else if(a==="tx")editTx(k);else if(a==="advancePayment")editBatch("payment",null,true);else if(a==="batch")editBatch("payment",k,true);};
 }
-var advanceButton=document.createElement("button");advanceButton.type="button";advanceButton.className="soft-button";advanceButton.textContent="立替金・返金";advanceButton.style.cssText="width:100%;margin:0 0 10px";advanceButton.onclick=async function(){if(!loaded)await load();if(loaded)openAdvanceList();else alert(error||"読み込み未完了");};
-var ledgerList=document.getElementById("ledgerListView");if(ledgerList)ledgerList.insertBefore(advanceButton,document.getElementById("allTransactions"));
+var ledgerList=document.getElementById("ledgerListView");if(ledgerList){
+ var advanceButton=document.createElement("button");advanceButton.type="button";advanceButton.className="soft-button";advanceButton.textContent="立替金・返金";advanceButton.style.cssText="width:100%;margin:0 0 10px";advanceButton.onclick=async function(){if(!loaded)await load();if(loaded)openAdvanceList();else alert(error||"読み込み未完了");};
+ ledgerList.insertBefore(advanceButton,document.getElementById("allTransactions"));
+}
 function editBatch(type,key,advanceOnly){
  var old=p(byId(key)), baseRecords=key?records.filter(function(r){return r.id!==key;}):records, xs=C.entries(txs,baseRecords), items=old.items||[];
  var candidates=xs.filter(function(x){return (key|| (advanceOnly?x.p.purpose==="advance":x.p.purpose!=="advance"))&&x.valid&&x.status!=="rejected"&&x.expected>0&&(type==="payment"?x.remaining>0:!x.applications.length||items.some(function(i){return i.key===x.key;}));});
