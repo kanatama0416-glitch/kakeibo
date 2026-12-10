@@ -1147,6 +1147,61 @@ installPersonalPeriods();
         const move=document.getElementById("moveToInitialExpenseButton");move.hidden=true;move.tabIndex=-1;
       }
       const dialog=form.closest("dialog");
+      if(editing){
+        // Safari may scroll the page when native dialog focus is restored or the keyboard closes.
+        // Keep the ledger's original position, not the dialog's internal scroll position.
+        let origin=null, stopRestore=()=>{};
+        const nativeShow=dialog.showModal.bind(dialog), nativeClose=dialog.close.bind(dialog);
+        const restore=()=>{
+          const saved=origin;origin=null;
+          if(!saved)return;
+          stopRestore();
+          let active=true,frame=0,timer=0;
+          const viewport=window.visualViewport;
+          const apply=()=>{
+            if(!active||document.querySelector("dialog[open]"))return;
+            window.scrollTo({left:saved.x,top:saved.y,behavior:"instant"});
+          };
+          const stop=()=>{
+            active=false;cancelAnimationFrame(frame);clearTimeout(timer);
+            viewport?.removeEventListener("resize",apply);
+            window.removeEventListener("pointerdown",stop,true);
+            window.removeEventListener("touchstart",stop,true);
+            window.removeEventListener("wheel",stop,true);
+            window.removeEventListener("keydown",stop,true);
+          };
+          stopRestore=stop;
+          // Native focus restoration happens during close; focus without scrolling afterwards.
+          if(saved.opener?.isConnected&&saved.opener!==document.body){
+            try{saved.opener.focus({preventScroll:true});}catch(_){}
+          }
+          apply();
+          frame=requestAnimationFrame(()=>{apply();frame=requestAnimationFrame(apply);});
+          viewport?.addEventListener("resize",apply);
+          window.addEventListener("pointerdown",stop,true);
+          window.addEventListener("touchstart",stop,true);
+          window.addEventListener("wheel",stop,true);
+          window.addEventListener("keydown",stop,true);
+          timer=setTimeout(stop,650);
+        };
+        dialog.showModal=function(){
+          if(dialog.open)return nativeShow();
+          stopRestore();
+          const saved={x:window.scrollX,y:window.scrollY,opener:document.activeElement};
+          origin=saved;
+          try{return nativeShow();}catch(error){origin=null;throw error;}
+        };
+        dialog.close=function(...args){
+          if(!dialog.open)return nativeClose(...args);
+          const focused=document.activeElement;
+          if(dialog.contains(focused)&&focused.matches("input,textarea,select,[contenteditable]"))focused.blur();
+          const result=nativeClose(...args);
+          restore();
+          return result;
+        };
+        // Escape and browser-native dismissal bypass the JavaScript close wrapper.
+        dialog.addEventListener("close",()=>{if(!dialog.open)restore();});
+      }
       new MutationObserver(()=>{if(dialog.open){body.scrollTop=0;requestAnimationFrame(()=>{if(dialog.open)body.scrollTop=0;});}}).observe(dialog,{attributes:true,attributeFilter:["open"]});
     }
     layoutPersonalEntry("classifyForm");layoutPersonalEntry("manualExpenseForm");
