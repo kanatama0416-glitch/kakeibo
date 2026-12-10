@@ -10,7 +10,7 @@
  async function records(){return (await W().kakeiboDb.client.from("personal_finance_records").select("*")).data}
  async function transactions(){return (await W().kakeiboDb.getInitialData()).transactions}
  try{
- await until(()=>$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("まだ返ってきていないお金"),"demo startup");
+ await until(()=>$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("今年度の活動経費予算"),"demo startup");
  W().alert=m=>{throw Error("Unexpected alert: "+m)};
  assert(D().title==="家計簿（デモ）","title");
  assert(!W().supabase&&!Array.from(D().scripts).some(x=>/config\.js|supabase-client\.js|auth\.js/.test(x.src)),"no production client");
@@ -49,7 +49,7 @@
  const rects=Array.from(pair.children).map(el=>el.getBoundingClientRect());
  assert(rects.length===2&&rects[0].height>=48&&Math.abs(rects[0].top-rects[1].top)<1&&Math.abs(rects[0].height-rects[1].height)<1&&Math.abs(rects[0].width-rects[1].width)<1,"activity buttons equal size and aligned");
 
- assert($("#personalFinance").textContent.includes("18,800"),"outstanding updates");
+ assert(W().PersonalBusinessCore.entries(await transactions(),await records()).reduce((a,b)=>a+b.remaining,0)===18800,"outstanding updates");
  click('#personalFinance [data-pf-action="tab"][data-id="tax"]');assert($("#personalFinance").textContent.includes("事業所得"),"tax screen");
  click('.nav-item[data-go="transactions"]');await until(()=>$("#allTransactions").textContent.includes("TEST 活動経費"),"ledger row");
  const btn=D().querySelector('[data-edit-tx="'+tx.id+'"]');assert(!!btn,"editable row");btn.click();await until(()=>$("#classifyDialog").open&&$("#classifyDialog [data-act-kind]").value==="activity"&&$("#classifyDialog [data-act-amount]").value==="2400"&&!$("#classifyDialog button[value=save]").disabled,"edit data loaded");
@@ -57,7 +57,7 @@
  set("#classifyDialog [data-act-amount]",2000);$("#classifyForm").requestSubmit();await until(()=>!$("#classifyDialog").open,"edit saved");
  assert((await records()).find(x=>x.id==="tx:"+tx.id).payload.parts[0].expected===2000,"activity edited");
  frame.src="../portfolio.html?reset-test=1";
- await until(()=>W().location.search.includes("reset-test=1")&&$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("まだ返ってきていないお金"),"reload");
+ await until(()=>W().location.search.includes("reset-test=1")&&$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("今年度の活動経費予算"),"reload");
  assert((await transactions()).length===108,"reload resets demo");
  result.textContent="TEST_PASS\n"+passed.join("\n");
  }catch(e){result.textContent="TEST_FAIL "+e.message+"\n"+passed.join("\n")}
