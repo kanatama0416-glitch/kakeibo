@@ -357,7 +357,15 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
     html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-stat strong{color:#22252b!important;font-size:19px}
     html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-stat{padding:10px 0}
 
-  </style>
+   
+html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;align-items:center;text-align:left;padding:15px 16px;min-height:0;border-radius:17px;width:100%}
+.personal-simple-title{font-size:16px;font-weight:800;line-height:1.4;overflow-wrap:anywhere;min-width:0;color:#20242a}
+.personal-simple-amount{font-size:18px;font-weight:900;white-space:nowrap;text-align:right;color:#20242a;font-variant-numeric:tabular-nums}
+.personal-simple-meta{font-size:13px;color:#62656b;line-height:1.4;min-width:0}
+.personal-simple-type{justify-self:end;text-align:right;font-size:12px;font-weight:700;line-height:1.4;color:#62656b;background:#f0f1f3;border-radius:6px;padding:4px 7px;max-width:150px;overflow-wrap:anywhere}
+.personal-simple-type[data-personal-type="活動経費"]{color:#75518b;background:#efe5f5}
+.personal-simple-type[data-personal-type="事業経費"]{color:#426b58;background:#e9f2ec}
+</style>
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -1161,6 +1169,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261210-HOME7"></script>
+  <script src="./boot.js?v=20261210-ROWS8"></script>
 </body>
 </html>
