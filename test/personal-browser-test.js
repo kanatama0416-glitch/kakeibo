@@ -18,12 +18,12 @@ try{
  const index=await (await fetch("../index.html")).text();const parsed=new DOMParser().parseFromString(index,"text/html");parsed.querySelectorAll("style").forEach(x=>document.head.appendChild(document.importNode(x,true)));
  window.KakeiboPersonalFinance.setTransactions(window.fixtureTransactions,"2026-12",[{name:"家賃"},{name:"日用品"}]);
  await window.KakeiboPersonalFinance.show();
- assert($("#personalFinance").innerText.includes("まだ返ってきていないお金"),"open reimbursement first");
- assert($("#personalFinance .pf-tabs").children.length===3,"three compact navigation tabs");
+ assert($("#personalFinance").innerText.includes("今年度の活動経費予算"),"open reimbursement first");
+ assert($("#personalFinance .pf-tabs").children.length===4,"four compact navigation tabs");
  assert(!$("#personalFinanceHomeNet .pf-metric"),"no nested home metric cards");
  const homeAmount=$("#personalFinanceHomeNet .pf-stat strong");assert(getComputedStyle(homeAmount).color==="rgb(255, 255, 255)"&&homeAmount.getBoundingClientRect().height>0,"home amount visible in white");
  await window.KakeiboPersonalFinance.edit(1);
- set("pfQuickExpected",50000);set("pfQuickCategory","住居費");
+ set("pfQuickKind","activity");set("pfQuickExpected",50000);set("pfQuickCategory","住居費");
  assert($("#pfQuickBalance").textContent==="¥15,000","simple entry calculates self burden");
  assert($("#pfEntryStatus").textContent.includes("未保存"),"unsaved state displayed");
  await save("quick reimbursement");
@@ -48,7 +48,7 @@ try{
  assert($("#personalFinance details[data-section='立替金台帳']").open,"expanded tax details persist across year change");
  assert($("#personalFinance").innerText.includes("20,000"),"2027 closing balance");
  await window.KakeiboPersonalFinance.edit(2);
- click("#pfQuickAdvanced");
+ set("pfQuickKind","business");click("#pfQuickAdvanced");
  set("p0tax","business");set("p0account","消耗品費");set("p0percent",50);set("p0memo","半分は業務用途");
  await save("business expense");
  assert(record("tx:2").payload.parts[0].percent===50,"business expense allocation stored");
