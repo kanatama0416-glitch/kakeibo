@@ -311,7 +311,31 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
     .demo-intro,.demo-guide{display:none}
     html.personal-ledger .demo-intro,html.personal-ledger .demo-guide{display:block}
     html.personal-ledger [data-screen="home"] .settlement-card [data-open="breakdownDialog"]{display:none!important}
-    </style>
+    
+    /* Personal expense editor: independent header, scroll body and save footer. */
+    .personal-ledger #classifyDialog,.personal-ledger #manualExpenseDialog{width:min(460px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100dvh - 32px);border-radius:20px;background:#fff;color:#302b36;overflow:hidden}
+    .personal-ledger .personal-entry-form{display:flex;flex-direction:column;gap:0;max-height:min(86vh,760px);max-height:min(86dvh,760px);padding:0;overflow:hidden;background:#fff}
+    .personal-ledger .personal-entry-form .dialog-head{position:relative;top:auto;flex:none;gap:12px;padding:13px 16px;border-bottom:1px solid #e9e2ed;background:#fff}
+    .personal-ledger .personal-entry-form .dialog-head h3{font-size:18px;line-height:1.4;min-width:0;overflow-wrap:anywhere;font-weight:750}
+    .personal-ledger .personal-entry-form .dialog-head button{width:40px;height:40px;flex:0 0 40px;border-radius:12px;color:#78518f;background:#f2ebf5;font-size:22px}
+    .personal-ledger .personal-entry-form .dialog-head button:focus-visible{outline:2px solid #a98ab8;outline-offset:2px}
+    .personal-ledger .personal-entry-body{min-height:0;flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 16px 18px;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+    .personal-ledger .personal-entry-body label{display:grid;gap:5px;margin:0;min-width:0;color:#62586a;font-size:12px;font-weight:700;line-height:1.4}
+    .personal-ledger .personal-entry-body input,.personal-ledger .personal-entry-body select,.personal-ledger .personal-entry-body textarea{width:100%;min-width:0;max-width:100%;margin:0;box-sizing:border-box;min-height:44px;border:1px solid #ded5e5;border-radius:10px;padding:10px 11px;font:inherit;font-size:16px!important;font-weight:500;color:#302b36;background:#fff;line-height:1.35}
+    .personal-ledger .personal-entry-body input:focus,.personal-ledger .personal-entry-body select:focus,.personal-ledger .personal-entry-body textarea:focus{outline:2px solid #a98ab8;outline-offset:0}
+    .personal-ledger .personal-entry-body textarea{resize:vertical;min-height:70px}
+    .personal-ledger .personal-entry-body .personal-entry-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .personal-ledger #classifySplit,.personal-ledger #manualExpenseSplit,.personal-ledger #moveToInitialExpenseButton{display:none!important}
+    .personal-ledger .personal-entry-body .transaction-source-meta{margin:0;padding:10px 12px;border-radius:10px;background:#f6f4f7;border-color:#e9e4ec}
+    .personal-ledger .personal-entry-body .transaction-source-meta strong{font-size:13px;overflow-wrap:anywhere}
+    .personal-ledger .personal-entry-body .source-link-button{margin:0;padding:4px 0;text-align:left;min-height:32px}
+    .personal-ledger .personal-entry-footer{flex:none;border-top:1px solid #e9e2ed;padding:10px 16px 13px;background:#fff}
+    .personal-ledger .personal-entry-footer .primary-button{margin:0;min-height:46px;background:#78518f;color:#fff;border-radius:12px;font-size:16px}
+    .personal-ledger #personalFinanceEditButton{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;margin:0;padding:11px 12px;background:#f2eaf7;border:1px solid #e4d7eb;border-radius:11px;text-align:left;color:#654278;font-size:14px;font-weight:700}
+    .personal-ledger #personalFinanceEditButton::after{content:"›";font-size:20px;font-weight:500}
+    .personal-ledger #deleteTransactionButton{margin:2px 0 0;padding:10px 0;min-height:40px;border:0;border-top:1px solid #eee7ef;background:transparent;color:#b5463d;font-size:13px;font-weight:650}
+    @media(max-width:350px){.personal-ledger .personal-entry-body .personal-entry-pair{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -1067,6 +1091,36 @@ function installPersonalPeriods(){
   document.addEventListener("click",sync);document.addEventListener("change",sync);
 }
 installPersonalPeriods();
+
+    function layoutPersonalEntry(formId){
+      const form=document.getElementById(formId);
+      const header=form.querySelector(".dialog-head");
+      const save=form.querySelector('button[value="save"]');
+      const body=document.createElement("div");body.className="personal-entry-body";
+      const footer=document.createElement("div");footer.className="personal-entry-footer";
+      form.classList.add("personal-entry-form");
+      const close=header.querySelector("[data-close-dialog]");
+      close.setAttribute("aria-label","閉じる");close.setAttribute("autofocus","");
+      for(const child of Array.from(form.children)){if(child!==header&&child!==save)body.appendChild(child);}
+      footer.appendChild(save);form.append(body,footer);
+      const editing=formId==="classifyForm";
+      const date=document.getElementById(editing?"classifyDate":"manualExpenseDate").closest("label");
+      const amount=document.getElementById(editing?"classifyAmount":"manualExpenseAmount").closest("label");
+      const pair=document.createElement("div");pair.className="personal-entry-pair";
+      date.before(pair);pair.append(date,amount);
+      const memo=document.getElementById(editing?"classifyMemo":"manualExpenseMemo");
+      const area=document.createElement("textarea");area.id=memo.id;area.placeholder=memo.placeholder;area.rows=2;memo.replaceWith(area);
+      if(editing){
+        const finance=document.createElement("button");finance.type="button";finance.id="personalFinanceEditButton";finance.className="soft-button";finance.textContent="活動経費・事業用途を設定";
+        document.getElementById("classifyCategory").closest("label").after(finance);
+        body.appendChild(document.getElementById("deleteTransactionButton"));
+        const move=document.getElementById("moveToInitialExpenseButton");move.hidden=true;move.tabIndex=-1;
+      }
+      const dialog=form.closest("dialog");
+      new MutationObserver(()=>{if(dialog.open){body.scrollTop=0;requestAnimationFrame(()=>{if(dialog.open)body.scrollTop=0;});}}).observe(dialog,{attributes:true,attributeFilter:["open"]});
+    }
+    layoutPersonalEntry("classifyForm");layoutPersonalEntry("manualExpenseForm");
+
 document.getElementById("settingsDescription").textContent="費目・固定費・店舗ルールを管理";
 document.querySelectorAll("[data-personal-go]").forEach(btn=>btn.addEventListener("click",()=>document.querySelector('.nav-item[data-go="'+btn.dataset.personalGo+'"]')?.click()));
 document.querySelectorAll("[data-personal-open]").forEach(btn=>btn.addEventListener("click",()=>document.querySelector('[data-open="'+btn.dataset.personalOpen+'"]')?.click()));
@@ -1085,6 +1139,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261207-ENTRY1"></script>
+  <script src="./boot.js?v=20261210-ENTRYUI2"></script>
 </body>
 </html>

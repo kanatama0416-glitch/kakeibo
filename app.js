@@ -133,6 +133,15 @@
     var amountInput = document.getElementById(amountInputId);
     var ruleMode = document.getElementById(ruleModeId);
     if (!container || !amountInput) return;
+    // Personal entries have no shared payer/split controls. New and classified entries belong to the personal ledger.
+    if (personalMode && (key === "manual" || key === "classify")) {
+      var personalState = function () { return {payer:"me",forWhom:"me",mode:"rate",meAmount:null}; };
+      var refreshPersonalSplit = function () { if (ruleMode) ruleMode.disabled = false; };
+      container.hidden = true;
+      splitEditors[key] = {getState:personalState,setState:refreshPersonalSplit,render:refreshPersonalSplit,errorMessage:function(){return "";}};
+      refreshPersonalSplit();
+      return;
+    }
     splitEditors[key] = window.KakeiboSplitEditor.create({
       container:container,
       amountInput:amountInput,
