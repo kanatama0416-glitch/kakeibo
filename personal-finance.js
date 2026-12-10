@@ -52,14 +52,18 @@ function annualRows(a){return grid(card("事業収入",a.biz+a.subsidy),card("�
 function reviewRows(xs){return txs.filter(eligible).filter(function(t){var z=entryIndex.get(String(t.id))||[];return year(t.date)===cal&&(!z.length||z.some(function(x){return !x.valid||!x.p.tax||x.p.tax==="review"||x.p.activity==="review"||x.p.activity==="subsidy"&&!x.p.subsidyType||x.p.activity==="advance"&&x.p.tax!=="advance"||x.p.tax!=="private"&&x.p.tax!=="excluded"&&x.p.receipt!=="saved"&&x.p.receipt!=="notneeded"&&!docsFor(t).length;}));});}
 function syncHome(xs){
  var el=document.getElementById("personalFinanceHomeNet");if(!el)return;
- if(!loaded||!homeMonth){el.textContent="";return;}
+ var title=document.getElementById("settlementTitle");
+ if(title&&homeMonth)title.textContent=Number(homeMonth.slice(5,7))+"月の支出合計";
+ if(!loaded||!homeMonth){el.innerHTML='<div class="pf-home-lines">'+stat("活動経費","—")+stat("事業経費","—")+stat("生活費","—")+'</div>';return;}
  var list=txs.filter(eligible).filter(function(t){return String(t.date||"").slice(0,7)===homeMonth;});
- var at=xs.filter(function(x){return x.valid&&String(x.t.date||"").slice(0,7)===homeMonth;});
- var gross=sum(list,function(t){return t.amount;}), planned=sum(at,function(x){return x.status==="rejected"?0:x.expected;});
- var outstanding=sum(xs.filter(function(x){return x.valid;}),function(x){return x.remaining;});
- el.innerHTML='<div class="pf-home-lines">'+stat("精算予定額（今月の支出）",yen(planned))+stat("自己負担見込み",yen(gross-planned))+'</div>'+
- '<button type="button" class="pf-home-link" data-go="money">未精算（全期間） <strong>'+yen(outstanding)+'</strong><span aria-hidden="true">›</span></button>';
- var link=el.querySelector&&el.querySelector(".pf-home-link");if(link)link.onclick=function(){tab="activity";var nav=document.querySelector('.nav-item[data-go="money"]');if(nav)nav.click();else render();};
+ var gross=sum(list,function(t){return t.amount;}), activityTotal=0,businessTotal=0;
+ xs.filter(function(x){return x.valid&&String(x.t.date||"").slice(0,7)===homeMonth;}).forEach(function(x){
+   var a=n(x.p.amount), sign=Math.sign(a), abs=Math.abs(a);
+   var act=x.p.activity&&x.p.activity!=="none"?Math.min(abs,Math.abs(n(x.p.expected))):0;
+   var biz=x.p.tax==="business"?Math.min(abs,Math.abs(Math.round(a*(x.p.percent==null?100:n(x.p.percent))/100))):0;
+   activityTotal+=sign*act;businessTotal+=sign*Math.max(0,biz-act);
+ });
+ el.innerHTML='<div class="pf-home-lines">'+stat("活動経費",yen(activityTotal))+stat("事業経費",yen(businessTotal))+stat("生活費",yen(gross-activityTotal-businessTotal))+'</div>';
 }
 function render(){
  var xs=entries();entryIndex=new Map();xs.forEach(function(x){var k=String(x.t.id);if(!entryIndex.has(k))entryIndex.set(k,[]);entryIndex.get(k).push(x);});syncHome(xs);if(dialog.open)return;
