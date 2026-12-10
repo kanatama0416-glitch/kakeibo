@@ -346,7 +346,18 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
 .personal-ledger .transaction-edit-row .tx-main strong{font-size:16px;line-height:1.4}
 .personal-ledger .transaction-edit-row .tx-side{flex-shrink:0}
 .personal-ledger #settingsDescription{display:none!important}
-</style>
+
+    html.personal-ledger [data-screen="home"] .settlement-card{background:#fff;color:#22252b;border:1px solid #e3d9eb;box-shadow:0 8px 26px rgba(75,48,90,.07);position:relative}
+    html.personal-ledger [data-screen="home"] #settlementTitle{color:#75518b;font-weight:800}
+    html.personal-ledger [data-screen="home"] #settlementAmount{color:#22252b;position:relative;z-index:1}
+    html.personal-ledger [data-screen="home"] .settlement-cycle,html.personal-ledger [data-screen="home"] #settlementTiming,html.personal-ledger [data-screen="home"] .settlement-amount-label,html.personal-ledger [data-screen="home"] .personal-cost-only:has(.personal-cost-pair){display:none!important}
+    html.personal-ledger [data-screen="home"] .home-coin-mascot{top:22px;right:18px;bottom:auto;width:68px;height:68px;object-fit:contain}
+    html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-home-lines{border-top:1px solid #e9e2ee;padding-top:10px;margin-top:14px}
+    html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-stat span{color:#45434a!important;font-size:15px}
+    html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-stat strong{color:#22252b!important;font-size:19px}
+    html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-stat{padding:10px 0}
+
+  </style>
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -1150,6 +1161,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261210-CLEAN6"></script>
+  <script src="./boot.js?v=20261210-HOME7"></script>
 </body>
 </html>
