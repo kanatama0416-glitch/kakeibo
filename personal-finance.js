@@ -67,27 +67,33 @@ function render(){
  var title='<div class="pf-heading"><h2>事業管理</h2></div>';
  if(!loaded){root.innerHTML=title+empty(error||"読み込み中…")+(error?btn("reload","再読み込み"):"");return;}
  var active=tab==="income"||tab==="docs"?"overview":tab;
- var tabs={activity:"立替・精算",tax:"確定申告",overview:"その他"};
+ var tabs={activity:"活動経費",advance:"立替金",tax:"確定申告",overview:"その他"};
  var h=title+'<div class="pf-tabs">'+Object.keys(tabs).map(function(k){return '<button type="button" data-pf-action="tab" data-id="'+k+'" aria-pressed="'+(active===k)+'">'+tabs[k]+'</button>';}).join("")+'</div>';
  if(error)h+=empty(error)+btn("reload","再読み込み");
  var a=C.annual(xs,records,cal), al=activityRows(xs), review=reviewRows(xs);
- var pending=xs.filter(function(x){return x.valid&&x.remaining>0;});
+ var advances=xs.filter(function(x){return x.p.purpose==="advance";}); var pending=xs.filter(function(x){return x.valid&&x.remaining>0&&x.p.purpose!=="advance";});
  var b=ofKind("budget").filter(function(r){return n(p(r).year)===fiscal;}), expected=sum(al.filter(function(x){return x.valid&&x.status!=="rejected";}),function(x){return x.expected;});
  var budget=sum(b,function(r){return p(r).amount;});
  if(tab==="activity"){
-   h+='<section class="pf-lead"><span>まだ返ってきていないお金</span><strong>'+yen(sum(pending,function(x){return x.remaining;}))+'</strong><small>全期間・精算予定ベース</small></section>';
-   h+=actionPair('<button type="button" class="primary-button pf-primary" data-pf-action="pickActivity">＋ 立替・活動経費を登録</button>',btn("payment","入金を登録"));
+   var currentMonth=today().slice(0,7), monthly=sum(al.filter(function(x){return x.valid&&x.status!=="rejected"&&String(x.date).slice(0,7)===currentMonth;}),function(x){return x.expected;});
+   var ratio=budget>0?Math.max(0,Math.min(100,expected/budget*100)):0;
+   h+='<section class="pf-lead"><span>'+Number(currentMonth.slice(5))+'月の活動経費</span><strong>'+yen(monthly)+'</strong><small>精算対象額</small><hr style="opacity:.3;margin:16px 0"><span>今年度の活動経費予算</span><strong>'+(b.length?'残り '+yen(budget-expected):'予算未設定')+'</strong>'+(budget>0?'<div role="progressbar" aria-label="予算使用率" aria-valuenow="'+Math.round(ratio)+'" style="height:8px;border-radius:8px;background:rgba(255,255,255,.25);margin:12px 0"><div style="height:100%;border-radius:8px;background:currentColor;width:'+ratio+'%"></div></div><small>使用額 '+yen(expected)+' ／ 予算 '+yen(budget)+'</small>':'<small>使用額 '+yen(expected)+'</small>')+'</section>';
+   h+=actionPair('<button type="button" class="primary-button pf-primary" data-pf-action="pickActivity">＋ 活動経費を登録</button>',btn("tab","立替金を管理","advance"));
    var waiting=pending.filter(function(x){return x.status==="unsubmitted";}), sent=pending.filter(function(x){return x.status!=="unsubmitted";});
    h+='<div class="pf-stats">'+stat("未申請",yen(sum(waiting,function(x){return x.remaining;})))+stat("申請済・一部入金",yen(sum(sent,function(x){return x.remaining;})))+'</div>';
-   h+=heading("精算する明細",btn("application","一括申請"))+
+   h+=heading("精算する明細",btn("application","一括申請")+btn("payment","入金を登録"))+
      '<div class="pf-toolbar pf-filter"><select id="pfActivityFilter" aria-label="表示する明細">'+opts({pending:"未精算のみ",all:"登録済みすべて"},activityFilter)+'</select></div>';
-   var selected=(activityFilter==="pending"?pending:xs.filter(function(x){return x.p.activity&&x.p.activity!=="none";})).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+   var selected=(activityFilter==="pending"?pending:xs.filter(function(x){return x.p.purpose!=="advance"&&x.p.activity&&x.p.activity!=="none";})).slice().sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
    h+=selected.map(function(x){var sub=x.date+" ・ "+(statuses[x.status]||"要確認")+(x.p.activityCategory?" ・ "+x.p.activityCategory:"");if(x.p.purpose==="advance")sub+=" ・ 立替金";return line(x.t.merchant_name||"利用先不明",sub,yen(activityFilter==="pending"?x.remaining:x.p.amount),"tx",x.t.id);}).join("")||empty(activityFilter==="pending"?"未精算の明細はありません。":"活動経費の登録がありません。");
-   var legacy=xs.filter(function(x){return x.p.activity&&x.p.activity!=="none"&&!x.expected&&x.status!=="rejected";});if(legacy.length)h+=section("精算予定額が未設定（"+legacy.length+"件）",legacy.map(function(x){return txLine(x.t,x);}).join(""));
+   var legacy=xs.filter(function(x){return x.p.purpose!=="advance"&&x.p.activity&&x.p.activity!=="none"&&!x.expected&&x.status!=="rejected";});if(legacy.length)h+=section("精算予定額が未設定（"+legacy.length+"件）",legacy.map(function(x){return txLine(x.t,x);}).join(""));
    var budgetBody='<div class="pf-toolbar"><strong>会計年度</strong>'+period("pfFiscal",fiscal)+'</div><div class="pf-stats">'+stat("申請予定額",yen(expected))+stat("登録済予算",b.length?yen(budget):"未設定")+stat("予算残額",b.length?yen(budget-expected):"—")+'</div>'+heading("費目別予算",btn("budget","＋ 予算"))+(b.map(function(r){var v=p(r),used=sum(al.filter(function(x){return x.valid&&x.status!=="rejected"&&x.p.activityCategory===v.category;}),function(x){return x.expected;});return line(v.category,"使用予定 "+yen(used)+" / 予算 "+yen(v.amount),yen(n(v.amount)-used),"budget",r.id);}).join("")||empty("予算未登録"));
    h+=section("予算・年度別集計",budgetBody);
    h+=section("申請・入金履歴",ofKind("batch").slice().sort(function(a,b){return String(p(b).date).localeCompare(String(p(a).date));}).map(function(r){var v=p(r);return line(v.title||(v.type==="payment"?"精算入金":"申請"),v.date+" ・ "+(v.items||[]).length+"件",yen(sum(v.items||[],function(i){return i.amount;})),"batch",r.id);}).join("")||empty("履歴なし"));
    h+=section("活動経費CSV出力",'<div class="pf-toolbar"><strong>対象年度</strong>'+period("pfExportFiscal",fiscal)+'</div><select id="pfActivityMonth" aria-label="対象月">'+opts(monthsOptions(),month)+'</select>'+btn("export","CSV出力"));
+ }else if(tab==="advance"){
+   h+='<section class="pf-lead"><span>立替金の未返金額</span><strong>'+yen(sum(advances.filter(function(x){return x.valid;}),function(x){return x.remaining;}))+'</strong></section>';
+   h+=actionPair(btn("pick","＋ 立替金を登録"),btn("advancePayment","返金を登録"));
+   h+=heading("立替金一覧")+ (advances.map(function(x){return line(x.t.merchant_name||"利用先不明",x.date+" ・ "+(x.remaining>0?"未返金":"返金済み"),yen(x.p.amount),"tx",x.t.id);}).join("")||empty("立替金の登録はありません。"));
  }else if(tab==="tax"){
    h+='<div class="pf-toolbar"><strong>対象年（1〜12月）</strong>'+period("pfCalendar",cal)+'</div><section class="pf-lead"><span>事業所得（概算）</span><strong>'+yen(a.profit)+'</strong><small>登録済み・税務区分が確定した分</small></section><div class="pf-stats">'+stat("事業収入",yen(a.biz+a.subsidy))+stat("必要経費",yen(a.expense))+'</div>';
    h+=actionPair(btn("income","＋ 収入を登録"),btn("pick","支出を仕分け"));
@@ -237,9 +243,9 @@ function editRule(k){var r=byId(k);if(!r)return;form("自動仕分けルール",
 function pick(onlyReview,activityContext){var list=onlyReview?reviewRows(entries()):txs.filter(eligible);form("明細を選ぶ",'<label>検索<input id="pfSearch" type="search" placeholder="利用先・日付・費目"></label><div id="pfPickList"></div>',async function(){});dialog.querySelector(".pf-form-footer").hidden=true;
  function show(){var q=val("pfSearch").toLowerCase();dialog.querySelector("#pfPickList").innerHTML=list.filter(function(t){return [t.merchant_name,t.date,t.category_name].join(" ").toLowerCase().includes(q);}).map(function(t){return txLine(t);}).join("")||empty("該当なし");}
  dialog.querySelector("#pfSearch").oninput=show;dialog.querySelector("#pfPickList").onclick=function(ev){var b=ev.target.closest("[data-pf-action=tx]");if(b)editTx(b.dataset.id,null,null,activityContext);};show();}
-function editBatch(type,key){
+function editBatch(type,key,advanceOnly){
  var old=p(byId(key)), baseRecords=key?records.filter(function(r){return r.id!==key;}):records, xs=C.entries(txs,baseRecords), items=old.items||[];
- var candidates=xs.filter(function(x){return x.valid&&x.status!=="rejected"&&x.expected>0&&(type==="payment"?x.remaining>0:!x.applications.length||items.some(function(i){return i.key===x.key;}));});
+ var candidates=xs.filter(function(x){return (key|| (advanceOnly?x.p.purpose==="advance":x.p.purpose!=="advance"))&&x.valid&&x.status!=="rejected"&&x.expected>0&&(type==="payment"?x.remaining>0:!x.applications.length||items.some(function(i){return i.key===x.key;}));});
  var body=input("batchTitle","申請・入金名","text",old.title|| (type==="payment"?"活動経費精算":"活動経費申請"))+input("batchDate","日付","date",old.date||today(),'required')+empty("対象明細ごとに配分額を入力（0円は対象外）。複数件を一つの履歴に保存します。");
  body+=candidates.map(function(x,i){var prev=items.find(function(z){return z.key===x.key;});return '<section class="pf-edit-section"><strong>'+e(x.t.merchant_name)+" "+e(x.date)+'</strong>'+empty("上限 "+yen(type==="payment"?x.remaining:x.expected))+input("batch"+i,"配分額（円）","number",prev?prev.amount:0,'min="0" step="1" max="'+(type==="payment"?x.remaining:x.expected)+'" required')+'</section>';}).join("")||empty("対象なし");
  if(items.some(function(i){return !candidates.some(function(x){return x.key===i.key;});}))body+=empty("元明細がない履歴があります。削除または元明細を確認してください。");
@@ -352,7 +358,7 @@ async function downloadAll(){
 }
 root.addEventListener("click",async function(ev){
  var b=ev.target.closest("[data-pf-action]");if(!b)return;var a=b.dataset.pfAction,k=b.dataset.id;
- try{if(a==="tab"){tab=k;render();}else if(a==="reload")await load();else if(a==="tx")editTx(k);else if(a==="pick")pick(false);else if(a==="pickActivity")pick(false,true);else if(a==="review")pick(true);else if(a==="income")editIncome(k);else if(a==="budget")editBudget(k);else if(a==="document")editDocument(k);else if(a==="application"||a==="payment")editBatch(a);else if(a==="batch")editBatch(p(byId(k)).type,k);else if(a==="recurring")editRecurring(k);else if(a==="plan")plan(k);else if(a==="rule")editRule(k);else if(a==="export"||a==="ledger"||a==="summary")exportData(a);else if(a==="zip"){b.disabled=true;await downloadAll();b.disabled=false;}}catch(err){alert(err.message||err);b.disabled=false;}
+ try{if(a==="tab"){tab=k;render();}else if(a==="reload")await load();else if(a==="tx")editTx(k);else if(a==="pick")pick(false);else if(a==="pickActivity")pick(false,true);else if(a==="review")pick(true);else if(a==="income")editIncome(k);else if(a==="budget")editBudget(k);else if(a==="document")editDocument(k);else if(a==="advancePayment")editBatch("payment",null,true);else if(a==="application"||a==="payment")editBatch(a);else if(a==="batch")editBatch(p(byId(k)).type,k);else if(a==="recurring")editRecurring(k);else if(a==="plan")plan(k);else if(a==="rule")editRule(k);else if(a==="export"||a==="ledger"||a==="summary")exportData(a);else if(a==="zip"){b.disabled=true;await downloadAll();b.disabled=false;}}catch(err){alert(err.message||err);b.disabled=false;}
 });
 root.addEventListener("change",function(ev){var k=ev.target.id;if(k==="pfFiscal"){fiscal=n(ev.target.value);month="";}else if(k==="pfActivityMonth")month=ev.target.value;else if(k==="pfActivityFilter")activityFilter=ev.target.value;else if(k==="pfExportFiscal"){fiscal=n(ev.target.value);month="";}else if(k==="pfCalendar")cal=n(ev.target.value);else if(k==="pfPlanMonth")planMonth=ev.target.value;else return;render();});
 root.addEventListener("input",function(ev){if(ev.target.id==="pfDocSearch"){docQuery=ev.target.value;document.getElementById("pfDocList").innerHTML=docList();}});
