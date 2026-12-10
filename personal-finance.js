@@ -121,7 +121,7 @@ async function load(){
  loading=(async function(){
   try{var all=[],from=0;while(true){var r=await db().select("id,kind,transaction_id,payload,updated_at").order("id").range(from,from+499);if(r.error)throw r.error;all=all.concat(r.data||[]);if((r.data||[]).length<500)break;from+=500;}if(gen!==epoch)return;records=all;loaded=true;error="";}
   catch(err){if(gen===epoch)error="事業管理の読み込みに失敗: "+(err.message||err);}
-  finally{if(gen===epoch){loading=null;render();if(loaded)applyRules();}}
+  finally{if(gen===epoch){loading=null;render();if(loaded){document.dispatchEvent(new Event("personal-finance-updated"));applyRules();}}}
  })();return loading;
 }
 async function save(row){
@@ -129,7 +129,7 @@ async function save(row){
  var q=old?db().update(row).eq("id",row.id).eq("updated_at",old.updated_at):db().insert(row);
  var r=await q.select("id,kind,transaction_id,payload,updated_at").single();if(r.error)throw r.error;
  if(gen!==epoch)throw Error("再認証してください。");
- records=records.filter(function(x){return x.id!==r.data.id;}).concat(r.data);return r.data;
+ records=records.filter(function(x){return x.id!==r.data.id;}).concat(r.data);document.dispatchEvent(new Event("personal-finance-updated"));return r.data;
 }
 async function del(k){var old=byId(k);if(!old)return;var r=await db().delete().eq("id",k).eq("updated_at",old.updated_at).select("id");if(r.error)throw r.error;if(!r.data||!r.data.length)throw Error("削除を確認できませんでした。");records=records.filter(function(x){return x.id!==k;});}
 function showSaved(message){
@@ -355,5 +355,5 @@ root.addEventListener("click",async function(ev){
 root.addEventListener("change",function(ev){var k=ev.target.id;if(k==="pfFiscal"){fiscal=n(ev.target.value);month="";}else if(k==="pfActivityMonth")month=ev.target.value;else if(k==="pfActivityFilter")activityFilter=ev.target.value;else if(k==="pfExportFiscal"){fiscal=n(ev.target.value);month="";}else if(k==="pfCalendar")cal=n(ev.target.value);else if(k==="pfPlanMonth")planMonth=ev.target.value;else return;render();});
 root.addEventListener("input",function(ev){if(ev.target.id==="pfDocSearch"){docQuery=ev.target.value;document.getElementById("pfDocList").innerHTML=docList();}});
 dialog.addEventListener("close",function(){render();if(loaded)applyRules();if(window.KakeiboApp&&window.KakeiboApp.refreshPersonalData)window.KakeiboApp.refreshPersonalData();});
-window.KakeiboPersonalFinance={setTransactions:function(list,m,cats){categories=cats||categories;txs=(list||[]).filter(function(t){return t.scope==="mine";});homeMonth=m||"";if(loaded){render();applyRules();}else if(window.kakeiboDb.hasPersonalUnlock())load();},show:function(){render();return load();},edit:async function(id){if(!loaded)await load();if(loaded)editTx(id);else alert(error||"読み込み未完了");},reset:function(){epoch++;txs=[];records=[];tab="activity";activityFilter="pending";disclosureState={};lastRendered="";var notice=document.getElementById("pfSavedNotice");if(notice){notice.textContent="";notice.hidden=true;}loaded=false;loading=null;error="";if(dialog.open)dialog.close();root.innerHTML="";}};
+window.KakeiboPersonalFinance={analysisBusinessAmount:function(t){var ps=C.parts(t,p(txRecord(t)));if(!ps.length||sum(ps,function(v){return v.amount;})!==n(t.amount))return 0;return sum(ps,function(v){var a=n(v.amount), b=v.tax==="business"?Math.round(a*(v.percent==null?100:n(v.percent))/100):0, act=v.activity&&v.activity!=="none"?Math.min(Math.abs(a),Math.abs(n(v.expected)))*Math.sign(a):0;return Math.sign(a)*Math.max(Math.abs(b),Math.abs(act));});},setTransactions:function(list,m,cats){categories=cats||categories;txs=(list||[]).filter(function(t){return t.scope==="mine";});homeMonth=m||"";if(loaded){render();applyRules();}else if(window.kakeiboDb.hasPersonalUnlock())load();},show:function(){render();return load();},edit:async function(id){if(!loaded)await load();if(loaded)editTx(id);else alert(error||"読み込み未完了");},reset:function(){epoch++;txs=[];records=[];tab="activity";activityFilter="pending";disclosureState={};lastRendered="";var notice=document.getElementById("pfSavedNotice");if(notice){notice.textContent="";notice.hidden=true;}loaded=false;loading=null;error="";if(dialog.open)dialog.close();root.innerHTML="";}};
 })();
