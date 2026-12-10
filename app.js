@@ -1800,6 +1800,7 @@
     var pending = pendingLabel(tx);
     var sub = (pending ? escapeHtml(pending) + " ・ " : "") + shortDate(tx.date) + " ・ " + escapeHtml(categoryLabel(tx)) + " ・ " +
       scopeLabel(tx.scope) + " ・ 支払：" + payerLabel(tx.payer);
+    if(personalMode) sub=shortDate(tx.date);
     return '<button type="button" class="transaction-row transaction-edit-row' + (tx.pending ? ' is-pending' : '') + '" ' + txRowTarget(tx) + '>' +
       '<div class="tx-icon">' + iconFor(tx) + '</div>' +
       '<div class="tx-main"><strong>' + escapeHtml(tx.merchant_name) + '</strong><small>' + sub + '</small></div>' +
