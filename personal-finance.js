@@ -182,7 +182,7 @@ function editTx(id,initial,recurringKey,activityContext){
  var planned=v.activity==="none"?0:n(v.expected);
  var body='<div class="pf-simple-total"><span>'+e(t.date)+' の支出額</span><strong>'+yen(t.amount)+'</strong></div>'+
  '<p class="pf-entry-status" id="pfEntryStatus">'+(stored?"登録済み：精算予定 "+yen(planned)+" ／ 入金済 "+yen(actual):"未登録")+'</p>'+
- input("pfQuickExpected","自治体から返ってくる予定額（円）","number",planned,'min="0" max="'+n(t.amount)+'" step="1" required inputmode="numeric"')+
+ '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">'+input("pfQuickExpected","自治体から返ってくる予定額（円）","number",planned,'min="0" max="'+n(t.amount)+'" step="1" required inputmode="numeric"')+'<button type="button" class="soft-button" id="pfQuickFull" style="min-height:44px;white-space:nowrap">全額</button></div>'+
  '<div class="pf-quick-balance"><span>自己負担見込み</span><strong id="pfQuickBalance">'+yen(n(t.amount)-planned)+'</strong></div>'+
  input("pfQuickCategory","活動費目（任意）","text",v.activityCategory||t.category_name||"")+
  '<p class="pf-note">税務上の扱いが未確定でも保存できます。</p>'+
@@ -205,6 +205,7 @@ function editTx(id,initial,recurringKey,activityContext){
  });
  function preview(){var x=num("pfQuickExpected");dialog.querySelector("#pfQuickBalance").textContent=x>=0&&x<=n(t.amount)?yen(n(t.amount)-x):"—";dialog.querySelector("#pfEntryStatus").textContent=x===planned&&val("pfQuickCategory").trim()===(v.activityCategory||t.category_name||"")?(stored?"登録済み：精算予定 "+yen(planned)+" ／ 入金済 "+yen(actual):"未登録"):"未保存の変更があります";}
  ["pfQuickExpected","pfQuickCategory"].forEach(function(k){var field=dialog.querySelector("#"+k);field.addEventListener("input",preview);field.addEventListener("change",preview);});
+ dialog.querySelector("#pfQuickFull").onclick=function(){dialog.querySelector("#pfQuickExpected").value=String(n(t.amount));preview();};
  dialog.querySelector("#pfQuickAdvanced").onclick=function(){var x=num("pfQuickExpected"), draft=Object.assign({},v,{expected:x,activityCategory:val("pfQuickCategory")});if(x>0&&draft.activity==="none")draft.activity="review";if(x===0)draft.activity="none";editTxAdvanced(id,[draft],recurringKey,activityContext);};
 }
 function editTxAdvanced(id,initial,recurringKey,activityContext){
