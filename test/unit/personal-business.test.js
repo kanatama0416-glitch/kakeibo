@@ -47,14 +47,14 @@ test("all five personal screens render from isolated ledger fixture",async()=>{
  const el=()=>({id:"",innerHTML:"",textContent:"",open:false,tagName:"DIV",events:{},appendChild(x){els.push(x)},addEventListener(k,f){this.events[k]=f}});
  const money=el(),label=el(),home=el();home.id="personalFinanceHomeNet";
  const rs=[{id:"tx:1",kind:"transaction",transaction_id:1,payload:{parts:[part("a",50000,{activity:"advance",tax:"advance",expected:50000})]},updated_at:"2026-12-01T00:00:00Z"}];
- const document={createElement:()=>el(),querySelector:s=>s.includes("data-screen")?money:label,body:el(),getElementById:s=>s===home.id?home:els.find(x=>x.id===s)};
+ const document={dispatchEvent(){},createElement:()=>el(),querySelector:s=>s.includes("data-screen")?money:label,body:el(),getElementById:s=>s===home.id?home:els.find(x=>x.id===s)};
  const db={hasPersonalUnlock:()=>true,client:{from:table=>{assert.equal(table,"personal_finance_records");return {select:()=>({order:()=>({range:async()=>({data:rs})})})}}}};
  const window={KAKEIBO_PERSONAL_MODE:true,PersonalBusinessCore:C,kakeiboDb:db};
- vm.runInNewContext(code,{window,document});
+ vm.runInNewContext(code,{window,document,Event:class Event{constructor(type){this.type=type;}}});
  window.KakeiboPersonalFinance.setTransactions([t(1,"2026-12-01",50000),{...t(2,"2026-12-01",90000,"shared"),merchant_name:"SHARED_SENTINEL"}],"2026-12");
  await window.KakeiboPersonalFinance.show();
  const root=els.find(x=>x.id==="personalFinance");
- for(const [key,expected] of [["overview","毎月の予定"],["activity","まだ返ってきていないお金"],["income","勘定科目別"],["tax","立替金台帳"],["docs","原本一括ZIP"]]){
+ for(const [key,expected] of [["overview","毎月の予定"],["activity","今年度の活動経費予算"],["advance","立替金の未返金額"],["income","勘定科目別"],["tax","立替金台帳"],["docs","原本一括ZIP"]]){
   await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:key}})}});
   assert.ok(root.innerHTML.includes(expected),key);assert.ok(!root.innerHTML.includes("SHARED_SENTINEL"));
  }
