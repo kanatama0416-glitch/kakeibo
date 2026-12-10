@@ -159,15 +159,16 @@ function defaultPart(t){return {id:uid(),amount:n(t.amount),activity:"none",tax:
 function partFields(v,i){
  var k="p"+i;
  return '<section class="pf-edit-section" data-part="'+e(v.id)+'"><h4>用途 '+(i+1)+'</h4>'+
- input(k+"amount","対象金額（円）","number",v.amount,'step="1" required')+
+ select(k+"kind","支出の区分",{private:"生活費",business:"事業経費",activity:"活動経費",advance:"立替金"},v.purpose||(v.activity!=="none"?(v.tax==="advance"&&!v.activityCategory?"advance":"activity"):(v.tax==="business"?"business":"private")))+
+ '<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end">'+input(k+"amount","対象金額（円）","number",v.amount,'step="1" required')+'<button type="button" class="soft-button" data-full-part="'+i+'">全額</button></div>'+
+ input(k+"memo","備考（任意）","text",v.memo||"")+
+ '<details class="pf-disclosure pf-form-details"><summary>詳細設定</summary><div class="pf-disclosure-body">'+
  select(k+"activity","精算の扱い",activity,v.activity||"none")+
  input(k+"expected","返ってくる予定額（円）","number",v.expected||0,'min="0" step="1" required')+
  input(k+"category","活動費目","text",v.activityCategory||"")+
  select(k+"tax","税務上の扱い",tax,v.tax||"review")+
  input(k+"account","勘定科目","text",v.account||"",'list="pfAccounts"')+
  input(k+"percent","事業利用割合（%）","number",v.percent==null?100:v.percent,'min="0" max="100" step="1" required')+
- input(k+"memo","用途・備考（按分する場合は根拠）","text",v.memo||"")+
- '<details class="pf-disclosure pf-form-details"><summary>詳細設定</summary><div class="pf-disclosure-body">'+
  select(k+"subsidy","補助収入の所得区分",Object.assign({"":"要確認"},incomes),v.subsidyType||"")+
  select(k+"status","申請状況",{unsubmitted:"未申請",submitted:"申請済",paid:"精算済（旧記録）",partial:"一部入金（旧記録）",rejected:"却下"},v.status||"unsubmitted")+
  input(k+"submitted","申請日","date",v.submittedDate||"")+
@@ -179,7 +180,7 @@ function partFields(v,i){
  select(k+"receipt","領収書",receipts,v.receipt||"missing")+
  '</div></details><button type="button" class="soft-button" data-remove-part="'+i+'">この用途を削除</button></section>';
 }
-function readParts(ps){return ps.map(function(v,i){var k="p"+i;return Object.assign({},v,{amount:num(k+"amount"),tax:val(k+"tax"),activity:val(k+"activity"),expected:num(k+"expected"),activityCategory:val(k+"category"),subsidyType:val(k+"subsidy"),status:val(k+"status"),submittedDate:val(k+"submitted"),received:num(k+"received"),receivedDate:val(k+"receivedDate"),project:val(k+"project"),account:val(k+"account"),percent:num(k+"percent"),expenseDate:val(k+"expenseDate"),paidDate:val(k+"paidDate"),receipt:val(k+"receipt"),memo:val(k+"memo")});});}
+function readParts(ps){return ps.map(function(v,i){var k="p"+i;return Object.assign({},v,{amount:num(k+"amount"),purpose:val(k+"kind"),tax:val(k+"tax"),activity:val(k+"activity"),expected:num(k+"expected"),activityCategory:val(k+"category"),subsidyType:val(k+"subsidy"),status:val(k+"status"),submittedDate:val(k+"submitted"),received:num(k+"received"),receivedDate:val(k+"receivedDate"),project:val(k+"project"),account:val(k+"account"),percent:num(k+"percent"),expenseDate:val(k+"expenseDate"),paidDate:val(k+"paidDate"),receipt:val(k+"receipt"),memo:val(k+"memo")});});}
 function editTx(id,initial,recurringKey,activityContext){
  var t=txs.find(function(t){return String(t.id)===String(id);});if(!t||!eligible(t)){alert("個人用の確定明細を選んでください。");return;}
  var old=p(txRecord(t)), ps=C.parts(t,old);
@@ -192,7 +193,7 @@ function editTx(id,initial,recurringKey,activityContext){
  '<div class="pf-quick-balance"><span>自己負担見込み</span><strong id="pfQuickBalance">'+yen(n(t.amount)-planned)+'</strong></div>'+
  input("pfQuickCategory","活動費目（任意）","text",v.activityCategory||t.category_name||"")+
  input("pfQuickMemo","備考（任意）","text",v.memo||"")+
- '<button type="button" class="soft-button" id="pfQuickAdvanced">詳細設定・用途分割</button>';
+ '<button type="button" class="soft-button" id="pfQuickAdvanced">用途を分ける</button>';
  form(t.merchant_name||"明細",body,async function(){
    var amount=num("pfQuickExpected"),category=val("pfQuickCategory").trim();
    if(!Number.isSafeInteger(amount)||amount<0||amount>n(t.amount))throw Error("精算予定額は0円から"+yen(t.amount)+"までです。");
@@ -229,7 +230,7 @@ function editTxAdvanced(id,initial,recurringKey,activityContext){
    await save({id:"tx:"+t.id,kind:"transaction",transaction_id:t.id,payload:Object.assign({},old,{parts:next,recurringKey:recurringKey||old.recurringKey||""})});
    if(remember){var previous=ofKind("rule").find(function(r){return p(r).merchant===t.merchant_name&&n(p(r).amount)===n(t.amount);});await save({id:previous?previous.id:uid(),kind:"rule",payload:{merchant:t.merchant_name,amount:n(t.amount),startAt:new Date().toISOString(),parts:next.map(function(v){return Object.assign({},v,{received:0,receivedDate:"",submittedDate:"",status:"unsubmitted",receipt:"missing",expenseDate:"",paidDate:""});})}});}
  });
- function draw(){dialog.querySelector("#pfParts").innerHTML=ps.map(partFields).join("");dialog.querySelectorAll("[data-remove-part]").forEach(function(b){b.onclick=function(){ps=readParts(ps);if(ps.length===1)return;ps.splice(Number(b.dataset.removePart),1);draw();};});ps.forEach(function(v,i){var k="p"+i;function visibility(){var act=val(k+"activity"),tx=val(k+"tax"),hasHistory=num(k+"received")>0||!!val(k+"submitted");["expected","category","status","submitted","received","receivedDate"].forEach(function(f){var field=dialog.querySelector("#"+k+f);field.closest("label").style.display=act==="none"&&!hasHistory&&num(k+"expected")===0?"none":"";});dialog.querySelector("#"+k+"subsidy").closest("label").style.display=act==="subsidy"?"":"none";["account","percent"].forEach(function(f){dialog.querySelector("#"+k+f).closest("label").style.display=tx==="business"?"":"none";});dialog.querySelector("#"+k+"project").closest("label").style.display=tx==="business"||act!=="none"?"":"none";}dialog.querySelector("#"+k+"activity").onchange=function(){if(val(k+"activity")==="none"&&num(k+"received")===0&&!val(k+"submitted"))dialog.querySelector("#"+k+"expected").value=0;visibility();};function syncAdvance(){if(val(k+"tax")==="advance"){dialog.querySelector("#"+k+"activity").value="advance";dialog.querySelector("#"+k+"expected").value=String(num(k+"amount"));}visibility();}dialog.querySelector("#"+k+"tax").onchange=syncAdvance;dialog.querySelector("#"+k+"amount").addEventListener("input",syncAdvance);dialog.querySelector("#"+k+"expected").addEventListener("change",syncAdvance);var remove=dialog.querySelector('[data-remove-part="'+i+'"]');if(remove)remove.hidden=ps.length===1;syncAdvance();});}
+ function draw(){dialog.querySelector("#pfParts").innerHTML=ps.map(partFields).join("");dialog.querySelectorAll("[data-remove-part]").forEach(function(b){b.onclick=function(){ps=readParts(ps);if(ps.length===1)return;ps.splice(Number(b.dataset.removePart),1);draw();};});ps.forEach(function(v,i){var k="p"+i;var kindField=dialog.querySelector("#"+k+"kind");kindField.onchange=function(){var choice=kindField.value;dialog.querySelector("#"+k+"tax").value=choice==="activity"?"review":choice;dialog.querySelector("#"+k+"activity").value=choice==="activity"?"review":choice==="advance"?"advance":"none";dialog.querySelector("#"+k+"expected").value=choice==="activity"||choice==="advance"?String(num(k+"amount")):"0";if(choice==="business"&&!val(k+"account"))dialog.querySelector("#"+k+"account").value="雑費";visibility();};dialog.querySelector('[data-full-part="'+i+'"]').onclick=function(){dialog.querySelector("#"+k+"amount").value=String(n(t.amount)-ps.reduce(function(total,z,j){return total+(j===i?0:num("p"+j+"amount"));},0));if(kindField.value==="activity"||kindField.value==="advance")dialog.querySelector("#"+k+"expected").value=String(num(k+"amount"));syncAdvance();};function visibility(){var act=val(k+"activity"),tx=val(k+"tax"),hasHistory=num(k+"received")>0||!!val(k+"submitted");["expected","category","status","submitted","received","receivedDate"].forEach(function(f){var field=dialog.querySelector("#"+k+f);field.closest("label").style.display=act==="none"&&!hasHistory&&num(k+"expected")===0?"none":"";});dialog.querySelector("#"+k+"subsidy").closest("label").style.display=act==="subsidy"?"":"none";["account","percent"].forEach(function(f){dialog.querySelector("#"+k+f).closest("label").style.display=tx==="business"?"":"none";});dialog.querySelector("#"+k+"project").closest("label").style.display=tx==="business"||act!=="none"?"":"none";}dialog.querySelector("#"+k+"activity").onchange=function(){if(val(k+"activity")==="none"&&num(k+"received")===0&&!val(k+"submitted"))dialog.querySelector("#"+k+"expected").value=0;visibility();};function syncAdvance(){if(val(k+"tax")==="advance"){dialog.querySelector("#"+k+"activity").value="advance";dialog.querySelector("#"+k+"expected").value=String(num(k+"amount"));}visibility();}dialog.querySelector("#"+k+"tax").onchange=syncAdvance;dialog.querySelector("#"+k+"amount").addEventListener("input",syncAdvance);dialog.querySelector("#"+k+"expected").addEventListener("change",syncAdvance);var remove=dialog.querySelector('[data-remove-part="'+i+'"]');if(remove)remove.hidden=ps.length===1;syncAdvance();});}
  draw();dialog.querySelector("#pfAddPart").onclick=function(){ps=readParts(ps);var v=defaultPart(t);v.amount=n(t.amount)-sum(ps,function(z){return z.amount;});ps.push(v);draw();};
  dialog.querySelector("#pfAttach").onclick=function(){editDocument(null,t.id);};
 }
