@@ -799,6 +799,8 @@
       data:new Uint8Array(buffer.slice(0)),
       cMapUrl:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/",
       cMapPacked:true,
+      // CVE-2024-4367: never evaluate JavaScript generated from untrusted PDF fonts.
+      isEvalSupported:false,
       standardFontDataUrl:"https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/",
       useSystemFonts:true
     };
