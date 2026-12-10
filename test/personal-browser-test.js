@@ -8,7 +8,7 @@ function assert(v,label){if(!v)throw Error(label);passed.push(label);}
 const $=s=>document.querySelector(s);
 const click=s=>{const x=$(s);if(!x)throw Error("Missing selector "+s);x.click();};
 function set(id,v){const x=document.getElementById(id);if(!x)throw Error("Missing field "+id);x.value=String(v);x.dispatchEvent(new Event("change",{bubbles:true}));}
-const tab=k=>{if(k==="income"||k==="docs")click('#personalFinance [data-pf-action="tab"][data-id="overview"]');click('#personalFinance [data-pf-action="tab"][data-id="'+k+'"]');};
+const tab=k=>{if(k==="income"||k==="docs")click('#personalFinance [data-pf-action="tab"][data-id="tax"]');click('#personalFinance [data-pf-action="tab"][data-id="'+k+'"]');};
 const expand=l=>{const d=[...document.querySelectorAll("#personalFinance details[data-section]")].find(x=>x.dataset.section.startsWith(l));if(!d)throw Error("Missing disclosure "+l);d.open=true;};
 const action=k=>click('#personalFinance [data-pf-action="'+k+'"]');
 const form=()=>$("#personalFinanceDialog form");
@@ -19,9 +19,9 @@ try{
  window.KakeiboPersonalFinance.setTransactions(window.fixtureTransactions,"2026-12",[{name:"家賃"},{name:"日用品"}]);
  await window.KakeiboPersonalFinance.show();
  assert($("#personalFinance").innerText.includes("今年度の活動経費予算"),"open reimbursement first");
- assert($("#personalFinance .pf-tabs").children.length===4,"four compact navigation tabs");
+ assert($("#personalFinance .pf-tabs").children.length===3&&[...$("#personalFinance .pf-tabs").children].map(x=>x.textContent).join(",")==="活動経費,事業経費,確定申告","three compact navigation tabs");
  assert(!$("#personalFinanceHomeNet .pf-metric"),"no nested home metric cards");
- const homeAmount=$("#personalFinanceHomeNet .pf-stat strong");assert(getComputedStyle(homeAmount).color==="rgb(255, 255, 255)"&&homeAmount.getBoundingClientRect().height>0,"home amount visible in white");
+ const homeAmount=$("#personalFinanceHomeNet .pf-stat strong");assert(getComputedStyle(homeAmount).color==="rgb(34, 37, 43)"&&homeAmount.getBoundingClientRect().height>0,"home amount visible in dark text");
  await window.KakeiboPersonalFinance.edit(1);
  set("pfQuickKind","activity");set("pfQuickExpected",50000);set("pfQuickCategory","住居費");
  assert($("#pfQuickBalance").textContent==="¥15,000","simple entry calculates self burden");
@@ -57,7 +57,7 @@ try{
  await save("income");
  assert(window.fixtureRecords.some(r=>r.kind==="income"&&r.payload.withholding===10000),"income and withholding stored");
  assert($("#personalFinance").innerText.includes("294,000"),"annual profit after allocation");
- tab("overview");expand("毎月の予定");action("recurring");
+ tab("business");set("pfBusinessMonth","2026-12");assert($("#personalFinance").innerText.includes("6,000")&&$("#personalFinance").innerText.includes("消耗品費"),"business expense monthly amount and category");expand("毎月の予定");action("recurring");
  set("rType","expense");set("rTitle","TEST 電気");set("rStart","2026-12");set("rAmount",8000);set("rRestTax","private");
  await save("recurring");
  set("pfPlanMonth","2027-01");
