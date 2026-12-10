@@ -35,7 +35,10 @@ test("personal module syntax, isolation and actual loader",()=>{
  assert.ok(read("boot.js").includes('"./personal-finance.js?v="+VERSION'));
  assert.ok(read(".github/workflows/pages.yml").includes("app.js personal-finance.js"));
  assert.ok(!read("app.js").includes("// Personal finance workspace (personal mode only)."));
- assert.ok(read("index.html").includes("boot.js?v=20261207-ENTRY1"));
+ const version=read("boot.js").match(/var VERSION = "([^"]+)";/);
+ assert.ok(version,"boot version must be declared");
+ assert.ok(read("index.html").includes("boot.js?v="+version[1]),"HTML and boot cache versions must match");
+ for(const match of read("index.html").matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
 });
 
 test("all five personal screens render from isolated ledger fixture",async()=>{
