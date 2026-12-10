@@ -1797,6 +1797,7 @@
   }
 
   function txRow(tx) {
+    if(personalMode)return personalSimpleTxRow(tx);
     var pending = pendingLabel(tx);
     var sub = (pending ? escapeHtml(pending) + " ・ " : "") + shortDate(tx.date) + " ・ " + escapeHtml(categoryLabel(tx)) + " ・ " +
       scopeLabel(tx.scope) + " ・ 支払：" + payerLabel(tx.payer);
@@ -1864,7 +1865,18 @@
     return month && month !== monthKeyFromDate(tx.date) ? monthLabel(month) + "精算" : "";
   }
 
+  function personalSimpleTxRow(tx) {
+    var finance=window.KakeiboPersonalFinance;
+    var type=finance&&finance.expenseTypeLabel?finance.expenseTypeLabel(tx):"確認中";
+    return '<button type="button" class="transaction-row transaction-edit-row personal-simple-tx'+(tx.pending?' is-pending':'')+'" '+txRowTarget(tx)+'>'+
+      '<span class="personal-simple-title">'+escapeHtml(tx.merchant_name||"利用先不明")+'</span>'+
+      '<strong class="personal-simple-amount">'+yen(tx.amount)+'</strong>'+
+      '<span class="personal-simple-meta">'+escapeHtml(shortDate(tx.date))+' ・ '+escapeHtml(categoryLabel(tx))+(tx.pending?' ・ '+escapeHtml(pendingLabel(tx)):'')+'</span>'+
+      '<span class="personal-simple-type" data-personal-type="'+escapeHtml(type)+'">'+escapeHtml(type)+'</span></button>';
+  }
+
   function ledgerTxRow(tx) {
+    if(personalMode)return personalSimpleTxRow(tx);
     // 店名が長いときは店名だけを省略し、日付は常に見えるようにする。
     var title = tx.merchant_name + "（" + categoryLabel(tx) + "）";
     var splitLabel = splitMetaLabel(tx);
@@ -3569,7 +3581,7 @@
     } finally { personalRefreshPending = false; }
   }
 
-  document.addEventListener("personal-finance-updated",function(){if(personalMode&&document.querySelector('[data-screen="analysis"].active'))renderAnalysisChart();});
+  document.addEventListener("personal-finance-updated",function(){if(!personalMode)return;if(document.querySelector('[data-screen="analysis"].active'))renderAnalysisChart();document.querySelectorAll(".personal-simple-tx[data-edit-tx]").forEach(function(row){var tx=state.data.transactions.find(function(t){return String(t.id)===row.dataset.editTx;});if(!tx)return;var label=window.KakeiboPersonalFinance.expenseTypeLabel(tx),el=row.querySelector(".personal-simple-type");if(el){el.textContent=label;el.dataset.personalType=label;}});});
   function go(screen) {
     if(personalMode&&screen==="analysis"){state.analysisStartMonth=actualMonthKey();state.analysisEndMonth=actualMonthKey();state.analysisCategory=null;state.personalCostFilter="all";renderAnalysisChart();}
     document.querySelectorAll(".screen").forEach(function (x) {
