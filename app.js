@@ -2324,11 +2324,20 @@
     empty.classList.add("hidden");
   }
 
+  function personalAnalysisTransactions(filter) {
+    if(filter==="all")return state.data.transactions;
+    return state.data.transactions.flatMap(function(t){
+      var amount=Number(t.amount||0), api=window.KakeiboPersonalFinance;
+      var business=api?api.analysisBusinessAmount(t):0;
+      var value=filter==="fixed"?business:amount-business;
+      return value===0?[]:[Object.assign({},t,{amount:value})];
+    });
+  }
   function renderPersonalCostAnalysis(months) {
     var api = window.KakeiboCategoryView;
     var range = {fixed:0, variable:0};
     var monthRows = months.map(function (month) {
-      var totals = api.personalCostTotals(state.data.transactions.filter(function (tx) { return monthKeyFromDate(tx.date) === month; }));
+      var totals = {fixed:Object.values(categoryTotals(personalAnalysisTransactions("fixed").filter(function(t){return monthKeyFromDate(t.date)===month;}))).reduce(function(a,b){return a+b;},0),variable:Object.values(categoryTotals(personalAnalysisTransactions("variable").filter(function(t){return monthKeyFromDate(t.date)===month;}))).reduce(function(a,b){return a+b;},0)};
       range.fixed += totals.fixed;
       range.variable += totals.variable;
       return '<div class="personal-cost-month"><span>' + escapeHtml(fullMonthLabel(month)) + '</span><strong>' + yen(totals.fixed) + '</strong><strong>' + yen(totals.variable) + '</strong></div>';
@@ -2371,9 +2380,7 @@
     var heading = document.getElementById("personalAnalysisDetailsTitle");
     var summary = document.getElementById("personalAnalysisDetailsSummary");
     var api = window.KakeiboCategoryView;
-    var transactions = state.data.transactions.filter(function (tx) {
-      return state.personalCostFilter === "all" || api.personalCostType(tx) === state.personalCostFilter;
-    });
+    var transactions = personalAnalysisTransactions(state.personalCostFilter);
     var openNames = Array.prototype.map.call(list.querySelectorAll("details[open]"), function (el) { return el.dataset.category; });
     var results = categories.map(function (category) {
       return api.summarize(transactions, {category:category,startMonth:months[0],endMonth:months[months.length - 1],personal:true});
@@ -2402,8 +2409,8 @@
       return '<details class="personal-category-accordion" data-category="' + escapeHtml(category) + '"' + (expanded ? ' open' : '') + '>' +
         '<summary class="personal-category-summary" style="--category-color:' + color + '"><span class="personal-category-pictogram" aria-hidden="true">' + personalAnalysisIcon(category) + '</span><strong>' + escapeHtml(category) + '</strong><span class="personal-category-value"><b>' + yen(result.total) + '</b><span class="personal-category-percent">' + (result.total < 0 ? '—' : percent.toFixed(1) + '%') + '</span></span><span class="personal-category-chevron" aria-hidden="true"></span></summary>' +
         '<div class="personal-category-body">' + merchants.map(function (group) {
-          var fixed = group.type === "fixed";
-          return '<article class="personal-merchant-card"><span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' + (fixed ? "固定費" : "固定費以外") + '</span>' +
+          var fixed = state.personalCostFilter === "fixed";
+          return '<article class="personal-merchant-card"><span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' + (state.personalCostFilter === "all" ? "支出" : fixed ? "事業経費" : "生活費") + '</span>' +
             '<div class="personal-analysis-tx-main"><strong class="personal-analysis-merchant">' + escapeHtml(group.name) + '</strong><strong class="personal-analysis-amount">' + yen(group.total) + '</strong></div>' +
             '<span class="personal-merchant-count">' + group.items.length + '件</span><div class="personal-merchant-items">' +
             group.items.map(function (tx) {
@@ -2466,9 +2473,7 @@
     var months = analysisMonths();
     if (personalMode) renderPersonalCostAnalysis(months);
     var rows = months.map(function (month) {
-      var txs = state.data.transactions.filter(function (t) {
-        return monthKeyFromDate(t.date) === month && (!personalMode || state.personalCostFilter === "all" || window.KakeiboCategoryView.personalCostType(t) === state.personalCostFilter);
-      });
+      var txs = (personalMode ? personalAnalysisTransactions(state.personalCostFilter) : state.data.transactions).filter(function (t) { return monthKeyFromDate(t.date) === month; });
       return { month:month, totals:categoryTotals(txs) };
     });
 
@@ -2506,7 +2511,7 @@
         ? fullMonthLabel(months[0]) + "〜" + fullMonthLabel(months[months.length - 1])
         : (months[0] ? fullMonthLabel(months[0]) : "");
     document.getElementById("analysisRangeTotal").textContent = yen(rangeTotal);
-    if (personalMode) document.getElementById("analysisRangeTotal").nextElementSibling.textContent = state.personalCostFilter === "fixed" ? "表示期間の固定費合計" : state.personalCostFilter === "variable" ? "表示期間の変動費合計" : "表示期間の支出合計";
+    if (personalMode) document.getElementById("analysisRangeTotal").nextElementSibling.textContent = state.personalCostFilter === "fixed" ? "表示期間の事業経費合計" : state.personalCostFilter === "variable" ? "表示期間の生活費合計" : "表示期間の支出合計";
 
     var chart = document.getElementById("monthlyStackedChart");
     chart.style.minWidth = Math.max(100, months.length * 74) + "px";
@@ -3563,7 +3568,9 @@
     } finally { personalRefreshPending = false; }
   }
 
+  document.addEventListener("personal-finance-updated",function(){if(personalMode&&document.querySelector('[data-screen="analysis"].active'))renderAnalysisChart();});
   function go(screen) {
+    if(personalMode&&screen==="analysis"){state.analysisStartMonth=actualMonthKey();state.analysisEndMonth=actualMonthKey();state.analysisCategory=null;state.personalCostFilter="all";renderAnalysisChart();}
     document.querySelectorAll(".screen").forEach(function (x) {
       x.classList.toggle("active", x.getAttribute("data-screen") === screen);
     });
