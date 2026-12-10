@@ -192,7 +192,7 @@ function editTx(id,initial,recurringKey,activityContext){
  '<div class="pf-quick-balance"><span>自己負担見込み</span><strong id="pfQuickBalance">'+yen(n(t.amount)-planned)+'</strong></div>'+
  input("pfQuickCategory","活動費目（任意）","text",v.activityCategory||t.category_name||"")+
  input("pfQuickMemo","備考（任意）","text",v.memo||"")+
- '<details class="pf-disclosure"><summary>税務・用途分割などの詳細設定</summary><div class="pf-disclosure-body">'+empty("現在の税務区分： "+(tax[v.tax]||"要確認"))+'<button type="button" class="soft-button" id="pfQuickAdvanced">詳細を編集</button></div></details>';
+ '<button type="button" class="soft-button" id="pfQuickAdvanced">詳細設定・用途分割</button>';
  form(t.merchant_name||"明細",body,async function(){
    var amount=num("pfQuickExpected"),category=val("pfQuickCategory").trim();
    if(!Number.isSafeInteger(amount)||amount<0||amount>n(t.amount))throw Error("精算予定額は0円から"+yen(t.amount)+"までです。");
@@ -214,13 +214,13 @@ function editTx(id,initial,recurringKey,activityContext){
  function fields(){var k=val("pfQuickKind"), reimb=k==="activity"||k==="advance";dialog.querySelector("#pfQuickExpected").closest("label").parentElement.style.display=reimb?"grid":"none";dialog.querySelector(".pf-quick-balance").style.display=reimb?"":"none";dialog.querySelector("#pfQuickCategory").closest("label").style.display=k==="activity"?"":"none";}
  dialog.querySelector("#pfQuickKind").onchange=function(){var k=val("pfQuickKind");dialog.querySelector("#pfQuickExpected").value=k==="activity"||k==="advance"?String(n(t.amount)):"0";fields();preview();};fields();
  dialog.querySelector("#pfQuickFull").onclick=function(){dialog.querySelector("#pfQuickExpected").value=String(n(t.amount));preview();};
- dialog.querySelector("#pfQuickAdvanced").onclick=function(){var x=num("pfQuickExpected"), draft=Object.assign({},v,{expected:x,activityCategory:val("pfQuickCategory")});if(x>0&&draft.activity==="none")draft.activity="review";if(x===0)draft.activity="none";if(draft.tax==="advance"&&x===n(t.amount))draft.activity="advance";editTxAdvanced(id,[draft],recurringKey,activityContext);};
+ dialog.querySelector("#pfQuickAdvanced").onclick=function(){var x=num("pfQuickExpected"), choice=val("pfQuickKind"), draft=Object.assign({},v,{purpose:choice,expected:x,activityCategory:choice==="activity"?val("pfQuickCategory"):"",memo:val("pfQuickMemo")});if(choice==="advance"){draft.tax="advance";draft.activity="advance";}else if(choice==="private"||choice==="business"){draft.tax=choice;draft.activity="none";draft.expected=0;}else if(kind!=="activity"){draft.tax="review";draft.activity="review";}if(x>0&&draft.activity==="none")draft.activity="review";if(x===0)draft.activity="none";if(draft.tax==="advance"&&x===n(t.amount))draft.activity="advance";editTxAdvanced(id,[draft],recurringKey,activityContext);};
 }
 function editTxAdvanced(id,initial,recurringKey,activityContext){
  var t=txs.find(function(t){return String(t.id)===String(id);});if(!t||!eligible(t)){alert("個人用の確定明細を選んでください。");return;}
  var old=p(txRecord(t)), oldParts=C.parts(t,old), ps=initial||oldParts;
  if(!ps.length){ps=[defaultPart(t)];if(activityContext&&n(t.amount)>0){ps[0].activity="review";ps[0].expected=n(t.amount);}}ps=ps.map(function(v){return Object.assign({expenseDate:t.date,paidDate:t.date},v);});
- var body='<div class="pf-tx-context"><span>'+e(t.date)+'</span><strong>'+yen(t.amount)+'</strong></div>'+empty("精算対象額と税務上の扱いを設定します。不明な場合は「要確認」のまま保存できます。")+'<datalist id="pfAccounts">'+accounts.map(function(k){return '<option value="'+e(k)+'"></option>';}).join("")+'</datalist><div id="pfParts"></div><button type="button" class="soft-button" id="pfAddPart">＋ 用途を分ける</button><details class="pf-disclosure"><summary>その他の操作</summary><label style="display:flex;align-items:center"><input id="pfRemember" type="checkbox" style="width:20px;min-height:20px"> 同じ利用先・金額に自動適用</label><button type="button" class="soft-button" id="pfAttach">領収書を添付（仕分け保存後）</button></details>';
+ var body='<div class="pf-tx-context"><span>'+e(t.date)+'</span><strong>'+yen(t.amount)+'</strong></div>'+'<datalist id="pfAccounts">'+accounts.map(function(k){return '<option value="'+e(k)+'"></option>';}).join("")+'</datalist><div id="pfParts"></div><button type="button" class="soft-button" id="pfAddPart">＋ 用途を分ける</button><div class="pf-disclosure-body"><label style="display:flex;align-items:center"><input id="pfRemember" type="checkbox" style="width:20px;min-height:20px"> 同じ利用先・金額に自動適用</label><button type="button" class="soft-button" id="pfAttach">領収書を添付（仕分け保存後）</button></div>';
  form(t.merchant_name||"明細",body,async function(){
    var next=readParts(ps), current=entries().filter(function(x){return String(x.t.id)===String(t.id);});
    C.validateParts(t.amount,next,current);
