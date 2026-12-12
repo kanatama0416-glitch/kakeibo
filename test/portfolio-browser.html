@@ -15,6 +15,45 @@
  assert(D().title==="家計簿（デモ）","title");
  assert(!W().supabase&&!Array.from(D().scripts).some(x=>/config\.js|supabase-client\.js|auth\.js/.test(x.src)),"no production client");
  assert((await transactions()).length===108,"108 sample transactions");
+ // Exercise the actual personal entry form before the older UI regression checks.
+ async function enterPurpose(kind,amount,filename){
+  click('.nav-item[data-go="home"]');
+  click('[data-personal-open="manualExpenseDialog"]');
+  await until(()=>$("#manualExpenseDialog").open,"new purpose dialog");
+  assert($("#manualExpenseKind").value==="private","new entry defaults to life expense");
+  set("#manualExpenseName","TEST purpose "+kind);set("#manualExpenseAmount",amount);
+  const cat=$("#manualExpenseCategory");set("#manualExpenseCategory",Array.from(cat.options).find(o=>o.value).value);
+  set("#manualExpenseKind",kind);
+  if(kind==="activity"){assert($("#manualExpenseExpected").value===String(amount),"activity defaults to full amount");set("#manualExpenseExpected",2400);}
+  if(kind==="business")set("#manualExpenseAccount","消耗品費");
+  if(filename){const dt=new (W().DataTransfer)();dt.items.add(new (W().File)(["%PDF-1.4 fixture"],filename,{type:"application/pdf"}));$("#manualExpenseReceipt").files=dt.files;}
+  $("#manualExpenseForm").requestSubmit();
+  await until(()=>!$("#manualExpenseDialog").open,"save "+kind);
+  const t=(await transactions()).find(x=>x.merchant_name==="TEST purpose "+kind);
+  assert(t&&t.scope==="mine","transaction "+kind+" persisted");
+  const rows=await records(),part=rows.find(r=>r.id==="tx:"+t.id)?.payload.parts[0];
+  assert(part&&part.purpose===kind,"purpose "+kind+" persisted");
+  assert(part.tax===(kind==="activity"?"review":kind),"tax "+kind+" persisted");
+  if(kind==="activity")assert(part.expected===2400&&part.activity==="review","activity amount persisted without tax assumption");
+  if(kind==="business")assert(part.account==="消耗品費","business account persisted");
+  if(kind==="advance")assert(part.expected===amount&&part.activity==="advance","advance amount persisted");
+  if(filename)assert(rows.some(r=>r.kind==="document"&&String(r.payload.tx_id)===String(t.id)&&r.payload.filename===filename&&r.file_data),"receipt original linked to expense");
+  return t;
+ }
+ const tested=await enterPurpose("activity",3000,"activity-test.pdf");
+ await enterPurpose("business",2000);await enterPurpose("advance",1500);await enterPurpose("private",1000);
+ click('.nav-item[data-go="transactions"]');
+ await until(()=>!!$('[data-edit-tx="'+tested.id+'"]'),"new expense in ledger");
+ click('[data-edit-tx="'+tested.id+'"]');
+ await until(()=>$("#classifyDialog").open&&$("#classifyReceiptList")?.textContent.includes("activity-test.pdf"),"linked receipt visible in edit");
+ const dt2=new (W().DataTransfer)();dt2.items.add(new (W().File)(["%PDF-1.4 second fixture"],"additional.pdf",{type:"application/pdf"}));$("#classifyReceipt").files=dt2.files;
+ $("#classifyForm").requestSubmit();await until(()=>!$("#classifyDialog").open,"additional receipt save");
+ assert((await records()).some(r=>r.kind==="document"&&String(r.payload.tx_id)===String(tested.id)&&r.payload.filename==="additional.pdf"&&r.file_data),"additional receipt persisted");
+ frame.src="../portfolio.html?reset-purpose-test=1";
+ await until(()=>W().location.search.includes("reset-purpose-test=1")&&$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("今年度の活動経費予算"),"reset after purpose regression");
+ W().alert=m=>{throw Error("Unexpected alert: "+m)};
+ assert((await transactions()).length===108,"purpose test data isolated");
+
  const es=W().PersonalBusinessCore.entries(await transactions(),await records()).filter(e=>e.p.activity!=="none");
  assert(["unsubmitted","submitted","partial","paid"].every(s=>es.some(e=>e.status===s&&e.valid)),"four reimbursement states");
  assert(es.reduce((a,b)=>a+b.remaining,0)===16400,"sample outstanding 16400");
