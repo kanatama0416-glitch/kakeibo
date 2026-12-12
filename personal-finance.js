@@ -336,6 +336,41 @@ function plan(k){
  };
 }
 function fileData(file){return new Promise(function(resolve,reject){var r=new FileReader();r.onload=function(){resolve(String(r.result).split(",")[1]);};r.onerror=reject;r.readAsDataURL(file);});}
+// Preview only the selected or authenticated original, without uploading it elsewhere.
+function receiptPreviewHost(){
+ var host=document.createElement("div");host.className="receipt-preview";host.style.cssText="display:grid;gap:6px;min-width:0";host.setAttribute("aria-live","polite");return host;
+}
+function previewNotice(host,message){var node=document.createElement("p");node.textContent=message;node.style.cssText="margin:0;font-size:13px";host.replaceChildren(node);}
+async function showReceiptPreview(host,blob){
+ if(!validReceipt(blob)){previewNotice(host,"この形式はプレビューできません。");return;}
+ var panel=document.createElement("div");panel.style.cssText="border:1px solid #d8d3dc;border-radius:8px;padding:8px;background:#fff;overflow:hidden;display:grid;justify-items:center;gap:6px;min-width:0";
+ var status=document.createElement("span");status.textContent="プレビューを読み込み中…";panel.appendChild(status);host.replaceChildren(panel);
+ function fallback(){status.textContent="プレビューできません。原本は保存・取得できます。";}
+ try{
+  if(blob.type==="application/pdf"){
+   if(!window.pdfjsLib){fallback();return;}
+   window.pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+   var task=window.pdfjsLib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false});
+   try{
+    var pdf=await task.promise,page=await pdf.getPage(1),base=page.getViewport({scale:1}),viewport=page.getViewport({scale:Math.min(2,800/base.width,1100/base.height)});
+    var canvas=document.createElement("canvas");canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);canvas.style.cssText="display:block;max-width:100%;max-height:340px;width:auto;height:auto;object-fit:contain";canvas.setAttribute("role","img");canvas.setAttribute("aria-label","領収書 PDF 1ページ目");
+    await page.render({canvasContext:canvas.getContext("2d"),viewport:viewport}).promise;
+    if(panel.parentNode!==host)return;
+    status.textContent="PDF 1 / "+pdf.numPages+" ページ";panel.prepend(canvas);
+   }finally{await task.destroy();}
+  }else{
+   var img=document.createElement("img");img.alt="領収書のプレビュー";img.style.cssText="display:block;max-width:100%;max-height:340px;width:auto;height:auto;object-fit:contain";
+   img.onload=function(){status.remove();};img.onerror=function(){img.remove();fallback();};
+   img.src="data:"+blob.type+";base64,"+await fileData(blob);
+   if(panel.parentNode===host)panel.prepend(img);
+  }
+ }catch(err){fallback();}
+}
+async function showSavedReceiptPreview(host,id){
+ previewNotice(host,"領収書を読み込み中…");
+ try{var f=await readDocument(id);await showReceiptPreview(host,new Blob([f.bytes],{type:f.p.mime||"application/octet-stream"}));}
+ catch(err){previewNotice(host,"プレビューを取得できませんでした。");}
+}
 // Personal expense dialogs reuse the authenticated document store.
 function installReceiptField(formId,memoId,inputId){
  var formEl=document.getElementById(formId), memo=document.getElementById(memoId);
@@ -344,10 +379,12 @@ function installReceiptField(formId,memoId,inputId){
  var label=document.createElement("label");label.textContent="領収書（任意）";
  var inputEl=document.createElement("input");inputEl.id=inputId;inputEl.type="file";inputEl.accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif";
  label.appendChild(inputEl);wrap.appendChild(label);
+ var preview=receiptPreviewHost();preview.id=inputId+"Preview";wrap.appendChild(preview);
  var list=document.createElement("div");list.id=inputId+"List";list.style.display="grid";list.style.gap="6px";wrap.appendChild(list);
  memo.closest("label").after(wrap);
- inputEl.addEventListener("change",function(){var f=inputEl.files[0];inputEl.setCustomValidity(f&&!validReceipt(f)?"5MB以内の対応画像またはPDFを選択してください。":"");});
- formEl.addEventListener("reset",function(){inputEl.setCustomValidity("");});
+ inputEl.addEventListener("change",function(){var f=inputEl.files[0];inputEl.setCustomValidity(f&&!validReceipt(f)?"5MB以内の対応画像またはPDFを選択してください。":"");preview.replaceChildren();if(validReceipt(f))showReceiptPreview(preview,f);});
+ formEl.addEventListener("reset",function(){inputEl.setCustomValidity("");preview.replaceChildren();list.replaceChildren();});
+ var parentDialog=formEl.closest("dialog");if(parentDialog)parentDialog.addEventListener("close",function(){inputEl.value="";inputEl.setCustomValidity("");preview.replaceChildren();list.replaceChildren();});
 }
 function validReceipt(f){return !!f&&f.size>0&&f.size<=5*1024*1024&&/^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/.test(f.type);}
 async function prepareReceipt(inputId,t){
@@ -365,13 +402,13 @@ async function saveReceipt(id,row){
 }
 async function openReceiptEditor(id){
  var field=document.getElementById("classifyReceipt"),list=document.getElementById("classifyReceiptList");
- if(!field||!list)return;field.value="";field.setCustomValidity("");list.replaceChildren();
+ if(!field||!list)return;field.value="";field.setCustomValidity("");list.replaceChildren();var preview=document.getElementById("classifyReceiptPreview");if(preview)preview.replaceChildren();
  if(!loaded)await load();
  if(String(document.getElementById("classifyId").value)!==String(id)||!document.getElementById("classifyDialog").open)return;
  docsFor({id:id}).forEach(function(r){
   var b=document.createElement("button");b.type="button";b.className="soft-button";b.textContent=p(r).filename+" を開く";
   b.onclick=async function(){b.disabled=true;try{var f=await readDocument(r.id);download(new Blob([f.bytes],{type:f.p.mime||"application/octet-stream"}),f.p.filename);}catch(err){alert(err.message||err);}finally{b.disabled=false;}};
-  list.appendChild(b);
+  var card=document.createElement("div");card.style.cssText="display:grid;gap:6px;min-width:0";var host=receiptPreviewHost();card.append(host,b);list.appendChild(card);showSavedReceiptPreview(host,r.id);
  });
 }
 // The personal ledger stores purpose separately from the basic transaction.
@@ -427,6 +464,10 @@ function editDocument(k,txId){
  if(f){if(f.size>5*1024*1024||!/^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/.test(f.type))throw Error("5MB以内の対応画像またはPDFを選択してください。");payload.filename=f.name;payload.mime=f.type;row.file_data=await fileData(f);}
  await save(row);
  },k?function(){return del(k);}:null);
+ var field=dialog.querySelector("#dFile"),preview=receiptPreviewHost();field.closest("label").after(preview);
+ function refreshDocumentPreview(){var selected=field.files[0];preview.replaceChildren();if(selected){if(validReceipt(selected))showReceiptPreview(preview,selected);}else if(k&&v.filename){var savedHost=receiptPreviewHost();preview.appendChild(savedHost);showSavedReceiptPreview(savedHost,k);}}
+ field.addEventListener("change",refreshDocumentPreview);refreshDocumentPreview();
+ dialog.addEventListener("close",function(){preview.replaceChildren();},{once:true});
  var b=dialog.querySelector("#dDownload");if(b)b.onclick=async function(){try{var f=await readDocument(k);download(new Blob([f.bytes],{type:f.p.mime||"application/octet-stream"}),f.p.filename);}catch(err){dialog.querySelector(".pf-form-error").textContent=err.message||err;}};
 }
 function download(blob,name){var u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},1000);}
