@@ -336,6 +336,46 @@ function plan(k){
  };
 }
 function fileData(file){return new Promise(function(resolve,reject){var r=new FileReader();r.onload=function(){resolve(String(r.result).split(",")[1]);};r.onerror=reject;r.readAsDataURL(file);});}
+// Personal expense dialogs reuse the authenticated document store.
+function installReceiptField(formId,memoId,inputId){
+ var formEl=document.getElementById(formId), memo=document.getElementById(memoId);
+ if(!formEl||!memo||document.getElementById(inputId))return;
+ var wrap=document.createElement("div");wrap.style.display="grid";wrap.style.gap="6px";
+ var label=document.createElement("label");label.textContent="領収書（任意）";
+ var inputEl=document.createElement("input");inputEl.id=inputId;inputEl.type="file";inputEl.accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif";
+ label.appendChild(inputEl);wrap.appendChild(label);
+ var list=document.createElement("div");list.id=inputId+"List";list.style.display="grid";list.style.gap="6px";wrap.appendChild(list);
+ memo.closest("label").after(wrap);
+ inputEl.addEventListener("change",function(){var f=inputEl.files[0];inputEl.setCustomValidity(f&&!validReceipt(f)?"5MB以内の対応画像またはPDFを選択してください。":"");});
+ formEl.addEventListener("reset",function(){inputEl.setCustomValidity("");});
+}
+function validReceipt(f){return !!f&&f.size>0&&f.size<=5*1024*1024&&/^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/.test(f.type);}
+async function prepareReceipt(inputId,t){
+ var field=document.getElementById(inputId),f=field&&field.files[0];if(!f)return null;
+ if(!validReceipt(f))throw Error("5MB以内の対応画像またはPDFを選択してください。");
+ return {id:uid(),kind:"document",payload:{title:t.merchant_name+" 領収書",date:t.date,filename:f.name,mime:f.type},file_data:await fileData(f)};
+}
+async function saveReceipt(id,row){
+ if(!row)return;
+ if(!id)throw Error("明細IDがありません。");
+ if(!loaded)await load();if(!loaded)throw Error(error||"事業管理の読み込みが完了していません。");
+ var result=await save(Object.assign({},row,{payload:Object.assign({},row.payload,{tx_id:String(id)})}));
+ if(!result||String(p(result).tx_id)!==String(id)||p(result).filename!==row.payload.filename)throw Error("領収書の紐づけを確認できません。");
+ render();
+}
+async function openReceiptEditor(id){
+ var field=document.getElementById("classifyReceipt"),list=document.getElementById("classifyReceiptList");
+ if(!field||!list)return;field.value="";field.setCustomValidity("");list.replaceChildren();
+ if(!loaded)await load();
+ if(String(document.getElementById("classifyId").value)!==String(id)||!document.getElementById("classifyDialog").open)return;
+ docsFor({id:id}).forEach(function(r){
+  var b=document.createElement("button");b.type="button";b.className="soft-button";b.textContent=p(r).filename+" を開く";
+  b.onclick=async function(){b.disabled=true;try{var f=await readDocument(r.id);download(new Blob([f.bytes],{type:f.p.mime||"application/octet-stream"}),f.p.filename);}catch(err){alert(err.message||err);}finally{b.disabled=false;}};
+  list.appendChild(b);
+ });
+}
+installReceiptField("manualExpenseForm","manualExpenseMemo","manualExpenseReceipt");
+installReceiptField("classifyForm","classifyMemo","classifyReceipt");
 function docList(){return ofKind("document").filter(function(r){var v=p(r);return [v.title,v.date,v.filename].join(" ").toLowerCase().includes(docQuery.toLowerCase());}).map(function(r){var v=p(r);return line(v.title,v.date+" ・ "+(v.filename||"ファイル未添付"),"開く","document",r.id);}).join("")||empty("書類なし");}
 async function readDocument(k){var r=await db().select("file_data,payload").eq("id",k).single();if(r.error)throw r.error;if(!r.data.file_data)throw Error("原本が未登録です。");return {bytes:Uint8Array.from(atob(r.data.file_data),function(c){return c.charCodeAt(0);}),p:r.data.payload};}
 function editDocument(k,txId){
@@ -383,5 +423,5 @@ root.addEventListener("click",async function(ev){
 root.addEventListener("change",function(ev){var k=ev.target.id;if(k==="pfFiscal"){fiscal=n(ev.target.value);month="";}else if(k==="pfActivityMonth")month=ev.target.value;else if(k==="pfActivityFilter")activityFilter=ev.target.value;else if(k==="pfExportFiscal"){fiscal=n(ev.target.value);month="";}else if(k==="pfCalendar")cal=n(ev.target.value);else if(k==="pfPlanMonth")planMonth=ev.target.value;else if(k==="pfBusinessMonth"){if(!/^\d{4}-\d{2}$/.test(ev.target.value))return;businessMonth=ev.target.value;}else return;render();});
 root.addEventListener("input",function(ev){if(ev.target.id==="pfDocSearch"){docQuery=ev.target.value;document.getElementById("pfDocList").innerHTML=docList();}});
 dialog.addEventListener("close",function(){render();if(loaded)applyRules();if(window.KakeiboApp&&window.KakeiboApp.refreshPersonalData)window.KakeiboApp.refreshPersonalData();});
-window.KakeiboPersonalFinance={expenseTypeLabel:function(t){if(!loaded)return "確認中";var ps=C.parts(t,p(txRecord(t)));if(!ps.length)return "生活費";if(sum(ps,function(v){return v.amount;})!==n(t.amount))return "未分類";var labels=new Set();ps.forEach(function(v){var a=Math.abs(n(v.amount)),act=v.activity&&v.activity!=="none"?Math.min(a,Math.abs(n(v.expected))):0,biz=v.tax==="business"?Math.min(a,Math.abs(Math.round(a*(v.percent==null?100:n(v.percent))/100))):0;if(act>0||v.activity&&v.activity!=="none"&&!a)labels.add("活動経費");if(biz>act)labels.add("事業経費");if(a>Math.max(act,biz)||!a&&!labels.size)labels.add("生活費");});return ["活動経費","事業経費","生活費"].filter(function(k){return labels.has(k);}).join("・")||"生活費";},analysisBusinessAmount:function(t){var ps=C.parts(t,p(txRecord(t)));if(!ps.length||sum(ps,function(v){return v.amount;})!==n(t.amount))return 0;return sum(ps,function(v){var a=n(v.amount), b=v.tax==="business"?Math.round(a*(v.percent==null?100:n(v.percent))/100):0, act=v.activity&&v.activity!=="none"?Math.min(Math.abs(a),Math.abs(n(v.expected)))*Math.sign(a):0;return Math.sign(a)*Math.max(Math.abs(b),Math.abs(act));});},setTransactions:function(list,m,cats){categories=cats||categories;txs=(list||[]).filter(function(t){return t.scope==="mine";});homeMonth=m||"";if(loaded){render();applyRules();}else if(window.kakeiboDb.hasPersonalUnlock())load();},show:function(){render();return load();},edit:async function(id){if(!loaded)await load();if(loaded)editTx(id);else alert(error||"読み込み未完了");},reset:function(){epoch++;txs=[];records=[];tab="activity";activityFilter="pending";businessMonth=todayMonth();disclosureState={};lastRendered="";var notice=document.getElementById("pfSavedNotice");if(notice){notice.textContent="";notice.hidden=true;}loaded=false;loading=null;error="";if(dialog.open)dialog.close();root.innerHTML="";}};
+window.KakeiboPersonalFinance={prepareReceipt:prepareReceipt,saveReceipt:saveReceipt,openReceiptEditor:openReceiptEditor,expenseTypeLabel:function(t){if(!loaded)return "確認中";var ps=C.parts(t,p(txRecord(t)));if(!ps.length)return "生活費";if(sum(ps,function(v){return v.amount;})!==n(t.amount))return "未分類";var labels=new Set();ps.forEach(function(v){var a=Math.abs(n(v.amount)),act=v.activity&&v.activity!=="none"?Math.min(a,Math.abs(n(v.expected))):0,biz=v.tax==="business"?Math.min(a,Math.abs(Math.round(a*(v.percent==null?100:n(v.percent))/100))):0;if(act>0||v.activity&&v.activity!=="none"&&!a)labels.add("活動経費");if(biz>act)labels.add("事業経費");if(a>Math.max(act,biz)||!a&&!labels.size)labels.add("生活費");});return ["活動経費","事業経費","生活費"].filter(function(k){return labels.has(k);}).join("・")||"生活費";},analysisBusinessAmount:function(t){var ps=C.parts(t,p(txRecord(t)));if(!ps.length||sum(ps,function(v){return v.amount;})!==n(t.amount))return 0;return sum(ps,function(v){var a=n(v.amount), b=v.tax==="business"?Math.round(a*(v.percent==null?100:n(v.percent))/100):0, act=v.activity&&v.activity!=="none"?Math.min(Math.abs(a),Math.abs(n(v.expected)))*Math.sign(a):0;return Math.sign(a)*Math.max(Math.abs(b),Math.abs(act));});},setTransactions:function(list,m,cats){categories=cats||categories;txs=(list||[]).filter(function(t){return t.scope==="mine";});homeMonth=m||"";if(loaded){render();applyRules();}else if(window.kakeiboDb.hasPersonalUnlock())load();},show:function(){render();return load();},edit:async function(id){if(!loaded)await load();if(loaded)editTx(id);else alert(error||"読み込み未完了");},reset:function(){epoch++;txs=[];records=[];tab="activity";activityFilter="pending";businessMonth=todayMonth();disclosureState={};lastRendered="";var notice=document.getElementById("pfSavedNotice");if(notice){notice.textContent="";notice.hidden=true;}loaded=false;loading=null;error="";if(dialog.open)dialog.close();root.innerHTML="";}};
 })();
