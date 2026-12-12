@@ -335,7 +335,8 @@ function plan(k){
   });
  };
 }
-function fileData(file){return new Promise(function(resolve,reject){var r=new FileReader();r.onload=function(){resolve(String(r.result).split(",")[1]);};r.onerror=reject;r.readAsDataURL(file);});}
+var receiptFileReads=new WeakMap();
+function fileData(file){var cached=receiptFileReads.get(file);if(cached)return cached;var pending=new Promise(function(resolve,reject){var r=new FileReader();r.onload=function(){resolve(String(r.result).split(",")[1]);};r.onerror=function(){reject(r.error||Error("ファイルを読み込めませんでした。"));};r.onabort=function(){reject(Error("ファイルの読み込みが中断されました。"));};r.readAsDataURL(file);});receiptFileReads.set(file,pending);pending.catch(function(){receiptFileReads.delete(file);});return pending;}
 // Preview only the selected or authenticated original, without uploading it elsewhere.
 function receiptPreviewHost(){
  var host=document.createElement("div");host.className="receipt-preview";host.style.cssText="display:grid;gap:6px;min-width:0";host.setAttribute("aria-live","polite");return host;
