@@ -28,7 +28,7 @@
   set("#manualExpenseKind",kind);
   if(kind==="activity"){assert($("#manualExpenseExpected").value===String(amount),"activity defaults to full amount");set("#manualExpenseExpected",2400);}
   if(kind==="business")set("#manualExpenseAccount","消耗品費");
-  if(filename){const dt=new (W().DataTransfer)();dt.items.add(new (W().File)(["%PDF-1.4 fixture"],filename,{type:"application/pdf"}));$("#manualExpenseReceipt").files=dt.files;}
+  if(filename){const canvas=D().createElement("canvas");canvas.width=20;canvas.height=30;canvas.getContext("2d").fillRect(0,0,20,30);const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));const dt=new (W().DataTransfer)();dt.items.add(new (W().File)([blob],filename,{type:"image/png"}));const field=$("#manualExpenseReceipt");field.files=dt.files;field.dispatchEvent(new (W().Event)("change",{bubbles:true}));await until(()=>$("#manualExpenseReceiptPreview img")?.naturalWidth===20,"selected receipt image preview");assert($("#manualExpenseReceiptPreview img").naturalHeight===30,"selected receipt image preview renders");}
   $("#manualExpenseForm").requestSubmit();
   await until(()=>!$("#manualExpenseDialog").open,"save "+kind);
   const t=(await transactions()).find(x=>x.merchant_name==="TEST purpose "+kind);
@@ -42,12 +42,13 @@
   if(filename)assert(rows.some(r=>r.kind==="document"&&String(r.payload.tx_id)===String(t.id)&&r.payload.filename===filename&&r.file_data),"receipt original linked to expense");
   return t;
  }
- const tested=await enterPurpose("activity",3000,"activity-test.pdf");
+ const tested=await enterPurpose("activity",3000,"activity-test.png");
  await enterPurpose("business",2000);await enterPurpose("advance",1500);await enterPurpose("private",1000);
  click('.nav-item[data-go="transactions"]');
  await until(()=>!!$('[data-edit-tx="'+tested.id+'"]'),"new expense in ledger");
  click('[data-edit-tx="'+tested.id+'"]');
- await until(()=>$("#classifyDialog").open&&$("#classifyReceiptList")?.textContent.includes("activity-test.pdf"),"linked receipt visible in edit");
+ await until(()=>$("#classifyDialog").open&&$("#classifyReceiptList")?.textContent.includes("activity-test.png"),"linked receipt visible in edit");
+ await until(()=>$("#classifyReceiptList img")?.naturalWidth===20,"saved receipt image preview");assert($("#classifyReceiptList img").naturalHeight===30,"saved receipt image preview renders");
  const dt2=new (W().DataTransfer)();dt2.items.add(new (W().File)(["%PDF-1.4 second fixture"],"additional.pdf",{type:"application/pdf"}));$("#classifyReceipt").files=dt2.files;
  $("#classifyForm").requestSubmit();await until(()=>!$("#classifyDialog").open,"additional receipt save");
  assert((await records()).some(r=>r.kind==="document"&&String(r.payload.tx_id)===String(tested.id)&&r.payload.filename==="additional.pdf"&&r.file_data),"additional receipt persisted");
