@@ -4541,8 +4541,10 @@
     if (saveButton) saveButton.disabled = true;
     try {
       var finance = personalMode && window.KakeiboPersonalFinance;
+      if (personalMode && (!finance || !finance.prepareManualPurpose || !finance.saveManualPurpose)) throw new Error("支出区分を読み込めません。再読み込みしてください。");
+      var purpose = finance ? finance.prepareManualPurpose(tx) : null;
       var receipt = finance && finance.prepareReceipt ? await finance.prepareReceipt("manualExpenseReceipt", tx) : null;
-      var savedId = null, receiptError = null;
+      var savedId = null, receiptError = null, purposeError = null;
       // まず端末に「送信待ち」として残し、それから送る。通信が切れていても入力は消えず、
       // 戻ったときに同じ送信IDで送り直す（DB 側で二重登録にならない）。
       var entry = window.KakeiboOffline.createEntry(tx, {
@@ -4553,6 +4555,10 @@
         if (isOffline()) throw new Error("個人用家計簿の保存には通信が必要です。");
         var savedRow = await window.kakeiboDb.addManualTransaction(entry.tx, entry.remember, entry.id);
         savedId = savedRow && savedRow.id;
+        if (purpose) {
+          try { await finance.saveManualPurpose(savedId, purpose); }
+          catch (error) { purposeError = error; }
+        }
         if (receipt) {
           try { if (!savedId) throw new Error("明細IDを確認できません。"); await finance.saveReceipt(savedId, receipt); }
           catch (error) { receiptError = error; }
@@ -4569,7 +4575,13 @@
       if (window.KAKEIBO_PERSONAL_MODE === true) {
         try { await reloadData(); render(); }
         catch (error) { console.error(error); alert("支出は保存しましたが、画面の更新に失敗しました。再読み込みしてください。"); }
-        if (receiptError) { alert("支出は保存しましたが、領収書を保存できませんでした。明細から領収書を追加してください。\n" + (receiptError.message || receiptError)); if (savedId) openTransactionEditor(savedId, "edit"); }
+        if (purposeError || receiptError) {
+          var problems = [];
+          if (purposeError) problems.push("支出区分：" + (purposeError.message || purposeError));
+          if (receiptError) problems.push("領収書：" + (receiptError.message || receiptError));
+          alert("支出は保存しましたが、一部の情報を保存できませんでした。明細から再設定してください。\n" + problems.join("\n"));
+          if (savedId) openTransactionEditor(savedId, "edit");
+        }
         return;
       }
       rebuildData();
