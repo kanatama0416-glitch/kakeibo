@@ -17,6 +17,8 @@
  assert((await transactions()).length===108,"108 sample transactions");
  // Exercise the actual personal entry form before the older UI regression checks.
  async function enterPurpose(kind,amount,filename){
+  // Respect the app’s 600ms post-dialog accidental-reopen guard.
+  await new Promise(r=>setTimeout(r,800));
   click('.nav-item[data-go="home"]');
   click('[data-personal-open="manualExpenseDialog"]');
   await until(()=>$("#manualExpenseDialog").open,"new purpose dialog");
