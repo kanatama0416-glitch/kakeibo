@@ -3231,6 +3231,7 @@
         document.querySelector("#classifyDialog form").appendChild(financeButton);
       }
       financeButton.onclick = function () { document.getElementById("classifyDialog").close(); window.KakeiboPersonalFinance.edit(id); };
+      if (window.KakeiboPersonalFinance.openReceiptEditor) window.KakeiboPersonalFinance.openReceiptEditor(id);
     }
   }
 
@@ -4394,7 +4395,13 @@
     }
 
     try {
+      var finance = personalMode && window.KakeiboPersonalFinance;
+      var receipt = finance && finance.prepareReceipt ? await finance.prepareReceipt("classifyReceipt", tx) : null;
       await window.kakeiboDb.updateTransaction(id, tx, remember);
+      if (receipt) {
+        try { await finance.saveReceipt(id, receipt); }
+        catch (error) { alert("明細は保存しましたが、領収書を保存できませんでした。領収書を選び直して再度保存してください。\n" + (error.message || error)); await reloadData(); render(); return; }
+      }
       await reloadData();
       document.getElementById("classifyDialog").close();
       render();
@@ -4533,6 +4540,9 @@
     manualExpenseSaving = true;
     if (saveButton) saveButton.disabled = true;
     try {
+      var finance = personalMode && window.KakeiboPersonalFinance;
+      var receipt = finance && finance.prepareReceipt ? await finance.prepareReceipt("manualExpenseReceipt", tx) : null;
+      var savedId = null, receiptError = null;
       // まず端末に「送信待ち」として残し、それから送る。通信が切れていても入力は消えず、
       // 戻ったときに同じ送信IDで送り直す（DB 側で二重登録にならない）。
       var entry = window.KakeiboOffline.createEntry(tx, {
@@ -4541,7 +4551,12 @@
       });
       if (window.KAKEIBO_PERSONAL_MODE === true) {
         if (isOffline()) throw new Error("個人用家計簿の保存には通信が必要です。");
-        await window.kakeiboDb.addManualTransaction(entry.tx, entry.remember, entry.id);
+        var savedRow = await window.kakeiboDb.addManualTransaction(entry.tx, entry.remember, entry.id);
+        savedId = savedRow && savedRow.id;
+        if (receipt) {
+          try { if (!savedId) throw new Error("明細IDを確認できません。"); await finance.saveReceipt(savedId, receipt); }
+          catch (error) { receiptError = error; }
+        }
       } else {
         offlineStore.enqueue(entry);
       }
@@ -4554,6 +4569,7 @@
       if (window.KAKEIBO_PERSONAL_MODE === true) {
         try { await reloadData(); render(); }
         catch (error) { console.error(error); alert("支出は保存しましたが、画面の更新に失敗しました。再読み込みしてください。"); }
+        if (receiptError) { alert("支出は保存しましたが、領収書を保存できませんでした。明細から領収書を追加してください。\n" + (receiptError.message || receiptError)); if (savedId) openTransactionEditor(savedId, "edit"); }
         return;
       }
       rebuildData();
