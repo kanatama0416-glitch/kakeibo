@@ -242,8 +242,8 @@ function editTxAdvanced(id,initial,recurringKey,activityContext){
  dialog.querySelector("#pfAttach").onclick=function(){editDocument(null,t.id);};
 }
 async function applyRules(){
- if(!loaded||loading||rulesBusy||dialog.open||document.getElementById("classifyDialog").open)return;rulesBusy=true;var gen=epoch;
- try{var rules=ofKind("rule");for(var t of txs.filter(eligible)){if(gen!==epoch||dialog.open||document.getElementById("classifyDialog").open)break;if(txRecord(t))continue;var fixed=ofKind("recurring").filter(function(r){var v=p(r),m=t.date.slice(0,7),key=r.id+":"+m;return v.type==="expense"&&m>=v.start&&(!v.end||m<=v.end)&&C.matches(t,v,m)&&!ofKind("transaction").some(function(i){return p(i).recurringKey===key;})&&txs.filter(eligible).filter(function(z){return C.matches(z,v,m);}).length===1;});if(fixed.length===1){var f=fixed[0],ps=recurringParts(t,p(f));C.validateParts(t.amount,ps,[]);await save({id:"tx:"+t.id,kind:"transaction",transaction_id:t.id,payload:{parts:ps,recurringKey:f.id+":"+t.date.slice(0,7)}});continue;}var matches=rules.filter(function(r){return p(r).merchant===t.merchant_name&&n(p(r).amount)===n(t.amount)&&(!p(r).startAt||t.created_at&&t.created_at>=p(r).startAt);});if(matches.length!==1)continue;var ps=(p(matches[0]).parts||[]).map(function(v){return Object.assign({},v,{id:uid(),expenseDate:t.date,paidDate:t.date,received:0,receivedDate:"",submittedDate:"",status:"unsubmitted",receipt:"missing"});});C.validateParts(t.amount,ps,[]);await save({id:"tx:"+t.id,kind:"transaction",transaction_id:t.id,payload:{parts:ps,autoRule:matches[0].id}});}}
+ if(!loaded||loading||rulesBusy||dialog.open||document.getElementById("classifyDialog")?.open)return;rulesBusy=true;var gen=epoch;
+ try{var rules=ofKind("rule");for(var t of txs.filter(eligible)){if(gen!==epoch||dialog.open||document.getElementById("classifyDialog")?.open)break;if(txRecord(t))continue;var fixed=ofKind("recurring").filter(function(r){var v=p(r),m=t.date.slice(0,7),key=r.id+":"+m;return v.type==="expense"&&m>=v.start&&(!v.end||m<=v.end)&&C.matches(t,v,m)&&!ofKind("transaction").some(function(i){return p(i).recurringKey===key;})&&txs.filter(eligible).filter(function(z){return C.matches(z,v,m);}).length===1;});if(fixed.length===1){var f=fixed[0],ps=recurringParts(t,p(f));C.validateParts(t.amount,ps,[]);await save({id:"tx:"+t.id,kind:"transaction",transaction_id:t.id,payload:{parts:ps,recurringKey:f.id+":"+t.date.slice(0,7)}});continue;}var matches=rules.filter(function(r){return p(r).merchant===t.merchant_name&&n(p(r).amount)===n(t.amount)&&(!p(r).startAt||t.created_at&&t.created_at>=p(r).startAt);});if(matches.length!==1)continue;var ps=(p(matches[0]).parts||[]).map(function(v){return Object.assign({},v,{id:uid(),expenseDate:t.date,paidDate:t.date,received:0,receivedDate:"",submittedDate:"",status:"unsubmitted",receipt:"missing"});});C.validateParts(t.amount,ps,[]);await save({id:"tx:"+t.id,kind:"transaction",transaction_id:t.id,payload:{parts:ps,autoRule:matches[0].id}});}}
  catch(err){if(gen===epoch)error="自動仕分けの確認が必要: "+(err.message||err);}
  finally{rulesBusy=false;if(gen===epoch)render();}
 }
@@ -405,7 +405,7 @@ async function openReceiptEditor(id){
  var field=document.getElementById("classifyReceipt"),list=document.getElementById("classifyReceiptList");
  if(!field||!list)return;field.value="";field.setCustomValidity("");list.replaceChildren();var preview=document.getElementById("classifyReceiptPreview");if(preview)preview.replaceChildren();
  if(!loaded)await load();
- if(String(document.getElementById("classifyId").value)!==String(id)||!document.getElementById("classifyDialog").open)return;
+ if(String(document.getElementById("classifyId").value)!==String(id)||!document.getElementById("classifyDialog")?.open)return;
  docsFor({id:id}).forEach(function(r){
   var b=document.createElement("button");b.type="button";b.className="soft-button";b.textContent=p(r).filename+" を開く";
   b.onclick=async function(){b.disabled=true;try{var f=await readDocument(r.id);download(new Blob([f.bytes],{type:f.p.mime||"application/octet-stream"}),f.p.filename);}catch(err){alert(err.message||err);}finally{b.disabled=false;}};
@@ -453,6 +453,7 @@ var editFields,editState=null,editGeneration=0;
 function installEditPurpose(){
  editFields=installPurposeFields("classify");
  var formEl=document.getElementById("classifyForm"),oldButton=document.getElementById("personalFinanceEditButton");
+ if(!editFields||!formEl||!document.getElementById("classifyMemo"))return;
  if(oldButton)oldButton.remove();
  var detail=document.createElement("div");detail.className="personal-purpose-detail";
  detail.innerHTML='<p id="classifyPurposeSummary" role="status" hidden></p><div id="classifyPartAmounts" style="display:grid;gap:8px" hidden></div><button type="button" id="classifyPurposeAdvanced" class="source-link-button">複数の区分に分ける・詳細設定</button>';
