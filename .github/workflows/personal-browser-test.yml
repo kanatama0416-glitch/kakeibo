@@ -40,6 +40,19 @@ jobs:
               raise SystemExit(1)
           PY
 
+  csv-format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run personal CSV format regression independently
+        run: |
+          python3 -m http.server 8765 > /tmp/kakeibo-csv-http.log 2>&1 &
+          SERVER=$!
+          trap 'kill "$SERVER" || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8765/test/csv-format-browser.html >/dev/null; then break; fi
+            sleep 1
+          done
           google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=390,844 --virtual-time-budget=30000 --dump-dom http://127.0.0.1:8765/test/csv-format-browser.html > /tmp/csv-format-browser-result.html 2>/tmp/csv-format-browser-chrome.log
           python3 - <<'PY'
           import re, html
