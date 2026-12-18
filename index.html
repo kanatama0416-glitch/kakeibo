@@ -331,8 +331,9 @@ html.personal-ledger [data-screen="transactions"] .latest-import-action{display:
     .personal-ledger .personal-entry-body .source-link-button{margin:0;padding:4px 0;text-align:left;min-height:32px}
     .personal-ledger .personal-entry-footer{flex:none;border-top:1px solid #e9e2ed;padding:10px 16px 13px;background:#fff}
     .personal-ledger .personal-entry-footer .primary-button{margin:0;min-height:46px;background:#78518f;color:#fff;border-radius:12px;font-size:16px}
-    .personal-ledger #personalFinanceEditButton{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;margin:0;padding:11px 12px;background:#f2eaf7;border:1px solid #e4d7eb;border-radius:11px;text-align:left;color:#654278;font-size:14px;font-weight:700}
-    .personal-ledger #personalFinanceEditButton::after{content:"›";font-size:20px;font-weight:500}
+    .personal-ledger .personal-purpose-detail{display:grid;gap:6px}
+    .personal-ledger #classifyPurposeSummary{margin:0;padding:10px 12px;border-radius:10px;background:#f2eaf7;color:#654278;font-size:14px;line-height:1.5}
+    .personal-ledger #classifyPurposeAdvanced{width:100%;text-align:left;color:#78518f;font-size:13px;min-height:40px;background:transparent;border:0}
     .personal-ledger #deleteTransactionButton{margin:2px 0 0;padding:10px 0;min-height:40px;border:0;border-top:1px solid #eee7ef;background:transparent;color:#b5463d;font-size:13px;font-weight:650}
     @media(max-width:350px){.personal-ledger .personal-entry-body .personal-entry-pair{grid-template-columns:minmax(0,1fr)}}
 /* Personal ledger: remove redundant captions; keep actionable information readable. */
@@ -1141,8 +1142,6 @@ installPersonalPeriods();
       const memo=document.getElementById(editing?"classifyMemo":"manualExpenseMemo");
       const area=document.createElement("textarea");area.id=memo.id;area.placeholder="用途や補足を記録（任意）";area.rows=3;area.value=memo.value;memo.replaceWith(area);const memoLabel=area.closest("label");memoLabel.style.setProperty("display","grid","important");document.getElementById(editing?"classifyCategory":"manualExpenseCategory").closest("label").after(memoLabel);
       if(editing){
-        const finance=document.createElement("button");finance.type="button";finance.id="personalFinanceEditButton";finance.className="soft-button";finance.textContent="活動経費・事業用途を設定";
-        document.getElementById("classifyCategory").closest("label").after(finance);
         body.appendChild(document.getElementById("deleteTransactionButton"));
         const move=document.getElementById("moveToInitialExpenseButton");move.hidden=true;move.tabIndex=-1;
       }
@@ -1224,6 +1223,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261212-RECEIPTPREVIEW2"></script>
+  <script src="./boot.js?v=20261219-INLINEEDIT1"></script>
 </body>
 </html>
