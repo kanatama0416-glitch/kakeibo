@@ -1,0 +1,37 @@
+<!doctype html><html lang="ja" class="personal-ledger"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="../styles.css"><title>CSV format regression</title></head><body>
+<div class="latest-import-action-copy"></div><pre id="result">TEST_PENDING</pre>
+<script src="../lib/csv-format.js"></script><script src="../lib/csv-format-ui.js"></script>
+<script>
+(async()=>{
+  const $=id=>document.getElementById(id), result=$("result");
+  const assert=(v,m)=>{if(!v)throw new Error(m);};
+  const sleep=()=>new Promise(r=>setTimeout(r,20));
+  const until=async(fn)=>{for(let i=0;i<100;i++){if(fn())return;await sleep();}throw new Error("timeout");};
+  try{
+    const doc=new DOMParser().parseFromString(await(await fetch("../index.html")).text(),"text/html");
+    doc.querySelectorAll("style").forEach(n=>document.head.appendChild(document.importNode(n,true)));
+    document.body.append(document.importNode(doc.getElementById("csvImportDialog"),true));
+    const stored={},calls={ai:0,save:0};let preview=null;
+    const db={getCsvFormats:async(key)=>stored[key]||[],saveCsvFormat:async(key,signature,mapping)=>{calls.save++;stored[key]=[{signature,mapping:{...mapping}}];},suggestCsvFormat:async()=>{calls.ai++;return {dateIndex:0,merchantIndex:1,amountIndex:2,mode:"charge"};}};
+    const ui=KakeiboCsvFormatUi.init({database:db,clear:()=>{preview=null;},preview:p=>{preview=p;}});
+    $("csvCardCompany").value="other-card";$("csvCardName").value="試験カード";$("csvTargetMonth").value="2026-12";$("csvImportDialog").showModal();
+    const upload=async(value,name)=>ui.load(new File([value],name,{type:"text/csv"}),b=>new TextDecoder().decode(b));
+    await upload("custom-d,custom-m,custom-a\n2026/12/03,店A,300","first.csv");
+    assert(!preview,"new format must be confirmed");
+    window.confirm=()=>true;$("csvFormatAi").click();
+    await until(()=>$("csvFormatDate").value==="0");
+    $("csvFormatPreview").click();await until(()=>calls.save===1);
+    assert(preview.rows[0].amount===300,"first file converted");
+    assert($("csvFormatStatus").textContent.includes("記憶"),"saved format shown");
+    ui.reset();await upload("custom-d,custom-m,custom-a\n2026/12/04,店B,450","second.csv");
+    assert(preview.rows[0].amount===450,"remembered file converted");
+    assert(calls.ai===1&&calls.save===1,"no repeated AI request or format write");
+    ui.reset();await upload("custom-a,custom-d,custom-m\n500,2026/12/05,店C","changed.csv");
+    assert(!preview,"reordered heading needs confirmation");
+    ui.reset();$("csvCardName").value="別カード";await upload("custom-d,custom-m,custom-a\n2026/12/03,店A,300","different-card.csv");assert(!preview,"other source does not inherit ambiguous mapping");
+    ui.reset();$("csvCardCompany").value="rakuten-bank";$("csvCardName").value="楽天銀行";await upload("日付,摘要,出金額,入金額\n2026/12/1,カード引落,3000,\n2026/12/2,給与,,1000\n2026/12/3,スーパー,100,","bank.csv");$("csvFormatPreview").click();await until(()=>calls.save===2);
+    assert(preview.rows.length===2&&preview.excluded===1&&preview.rows[0].needsBankReview,"bank credit excluded and transfer flagged");
+    result.textContent="TEST_PASS: first-time mapping, remembered schema, changed schema, source separation, bank withdrawals; mock data only";
+  }catch(e){result.textContent="TEST_FAIL: "+e.stack;}
+})();
+</script></body></html>

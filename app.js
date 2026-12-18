@@ -1723,7 +1723,7 @@
       { id:"csvSelectDuplicateButton", duplicate:true }
     ].forEach(function (config) {
       var rows = state.csvRows.filter(function (row) {
-        return row.duplicate === config.duplicate && !row.disabled;
+        return row.duplicate === config.duplicate && !row.disabled && !row.bankReview;
       });
       var button = document.getElementById(config.id);
 
@@ -1741,7 +1741,7 @@
 
   function setCsvGroupSelection(duplicate, selected) {
     state.csvRows.forEach(function (row) {
-      if (row.duplicate === duplicate && !row.disabled) row.selected = selected;
+      if (row.duplicate === duplicate && !row.disabled && (!row.bankReview || !selected)) row.selected = selected;
     });
     renderCsvReview();
   }
@@ -1750,6 +1750,7 @@
     state.csvRows = [];
     state.csvIgnoredCount = 0;
     state.importFileName = "";
+    if(personalMode && csvFormatUi)csvFormatUi.reset();
     var company = document.getElementById("csvCardCompany");
     if (company) company.value = "";
     syncCardCompanyChoice();
@@ -3836,6 +3837,36 @@
     );
   });
 
+  var csvFormatUi = personalMode ? window.KakeiboCsvFormatUi.init({
+    getRows:function(){ return state.csvRows; },
+    preview:function(parsed, fileName, note){
+      state.csvRows=parsed.rows.map(function(item){
+        var rule=csvMerchantRule(item.merchant), autoRule=rule&&rule.mode==="auto", confirmRule=rule&&rule.mode==="confirm";
+        return {date:item.date,merchant_name:item.merchant,merchant_raw:item.merchant,amount:item.amount,
+          category_name:autoRule?rule.category_name:null,scope:autoRule?rule.scope:null,
+          selected:!item.needsBankReview,duplicate:false,disabled:false,bankReview:item.needsBankReview,
+          matchReason:item.needsBankReview?"引落・振替の可能性：支出として計上する場合だけ選んでください。":confirmRule?"店舗ルールが「毎回確認」です。反映後に分類してください。":""};
+      });
+      var context=window.KakeiboCardImport.newDuplicateContext();
+      state.csvRows.forEach(function(row){
+        window.KakeiboCardImport.applyDuplicateCheck(state.data.transactions,row,context,"CSV");
+        if(row.bankReview)row.selected=false;
+        noteLateSettlement(row);
+      });
+      state.csvIgnoredCount=parsed.ignored;
+      state.csvExcludedCount=parsed.excluded;
+      state.importFileName=fileName;
+      state.importFileType="csv";
+      if(!state.csvRows.length)throw new Error("読み込める支出明細がありませんでした。列・金額の読み方を確認してください。");
+      document.getElementById("csvFileMessage").textContent=fileName+" ・ "+state.csvRows.length+"件を読み込み"+(parsed.ignored?"（"+parsed.ignored+"行は読取不可）":"")+(parsed.excluded?"（入金・空欄等 "+parsed.excluded+"行を対象外）":"")+(note?" ・ "+note:"");
+      document.getElementById("csvReviewArea").classList.remove("hidden");
+      renderCsvReview();
+      window.setTimeout(scheduleFloatingUiSync,0);
+    },
+    clear:function(){state.csvRows=[];state.csvIgnoredCount=0;state.csvExcludedCount=0;document.getElementById("csvReviewArea").classList.add("hidden");},
+    database:window.kakeiboDb
+  }) : null;
+
   document.querySelectorAll("[data-card-company]").forEach(function (button) {
     button.addEventListener("click", function () {
       var company = document.getElementById("csvCardCompany");
@@ -3848,6 +3879,7 @@
   syncCardCompanyChoice();
 
   document.getElementById("csvCardCompany").addEventListener("change", function () {
+    if(csvFormatUi)csvFormatUi.reset();
     syncCardCompanyChoice();
     state.csvRows = [];
     state.csvIgnoredCount = 0;
@@ -3857,11 +3889,14 @@
     var message = document.getElementById("csvFileMessage");
     var cardName = document.getElementById("csvCardName");
     if (cardName) {
-      cardName.value = this.value === "rakuten" ? "楽天カード" : this.value === "epos" ? "エポスカード" : "";
+      cardName.value = personalMode ? window.KakeiboCsvFormatUi.defaultName(this.value) : this.value === "rakuten" ? "楽天カード" : this.value === "epos" ? "エポスカード" : "";
     }
     if (input) input.value = "";
     if (review) review.classList.add("hidden");
-    if (message) {
+    if (message && personalMode) {
+      message.classList.remove("error");
+      message.textContent = this.value ? "明細ファイルを選んでください。初めてのCSVは列を確認します。" : "取り込み元を選んでください。";
+    } else if (message) {
       message.classList.remove("error");
       message.textContent = this.value
         ? (this.value === "rakuten"
@@ -3908,6 +3943,13 @@
       return;
     }
 
+    if(csvFormatUi){
+      csvFormatUi.reset();
+      if(isCsv){ await csvFormatUi.load(file,decodeCsvBuffer); return; }
+      if(cardCompany!=="rakuten"&&cardCompany!=="epos"){
+        message.classList.add("error");message.textContent="この取り込み元はCSVに対応しています。PDFは楽天・エポスカードのみです。";return;
+      }
+    }
     state.importFileType = isPdf ? "pdf" : "csv";
     message.textContent = isPdf ? "PDFを確認しています…" : "CSVを確認しています…";
 
@@ -3947,13 +3989,13 @@
   });
 
   document.getElementById("csvSelectNewButton").addEventListener("click", function () {
-    var rows = state.csvRows.filter(function (row) { return !row.duplicate; });
+    var rows = state.csvRows.filter(function (row) { return !row.duplicate && !row.bankReview; });
     var allSelected = rows.length && rows.every(function (row) { return row.selected; });
     setCsvGroupSelection(false, !allSelected);
   });
 
   document.getElementById("csvSelectDuplicateButton").addEventListener("click", function () {
-    var rows = state.csvRows.filter(function (row) { return row.duplicate; });
+    var rows = state.csvRows.filter(function (row) { return row.duplicate && !row.bankReview; });
     var allSelected = rows.length && rows.every(function (row) { return row.selected; });
     setCsvGroupSelection(true, !allSelected);
   });
@@ -3962,7 +4004,7 @@
     var selected = state.csvRows.filter(function (row) { return row.selected && !row.disabled; });
     if (!selected.length) return;
 
-    var payer = document.getElementById("csvPayer").value;
+    var payer = personalMode ? "me" : document.getElementById("csvPayer").value;
     var provider = document.getElementById("csvCardCompany").value;
     var cardName = document.getElementById("csvCardName").value.trim();
     var cardLast4 = document.getElementById("csvCardLast4").value.trim();
@@ -4007,7 +4049,7 @@
       target_month:targetMonth,
       file_name:state.importFileName || "card-statement." + state.importFileType,
       source_format:state.importFileType,
-      read_count:state.csvRows.length + state.csvIgnoredCount,
+      read_count:state.csvRows.length + state.csvIgnoredCount + (personalMode ? Number(state.csvExcludedCount||0) : 0),
       duplicate_count:duplicateExcluded,
       error_count:state.csvIgnoredCount,
       total_amount:totalAmount,

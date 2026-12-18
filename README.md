@@ -87,3 +87,13 @@ supabase db dump --schema public,private -f supabase/schema.sql
 ブラウザには Supabase publishable key だけを置き、secret / service_role key は置きません。
 
 家計データは authenticated ユーザーに対する RLS と許可ユーザー一覧で保護します。
+
+
+## 個人用家計簿：CSV形式の記憶
+
+- 明細 → 明細を読み込む → 取り込み元・対象月を選択 → CSVを選択。楽天・エポス・PayPayカード、楽天・北國銀行、その他カード・銀行に対応する汎用CSVプレビューを利用できます。
+- 初めての形式では見出し行と日付・摘要・金額の列、支出の符号を確認し、「この形式を次回のために記憶」を選んで明細を確認します。取引の登録は別の確認ボタンから行います。
+- 取り込み元（提供元＋名前）と列見出し・区切り文字のSHA-256に対応づけて、インデックスと符号だけを個人用PIN保護・RLS付きの `personal_csv_formats` に保存します。同じ形式はAIを呼ばず、変更された形式は再確認します。
+- 銀行CSVは出金列、または符号で出金を区別できる金額列が対象。入金は除外し、カード引落・振替候補は初期選択せず個別確認します。支出・入金が同符号で種別列だけで区別される形式やヘッダーなしCSVは未対応です。PDFは従来の楽天・エポスのみ。
+- 任意の「AIで列を提案」は確認した列見出しのみを認証済みEdge Function `csv-format-suggest` に送信します。APIキーはSupabase Edge FunctionのSecretsに `OPENAI_API_KEY` を設定し、必要なら `OPENAI_CSV_MODEL` でモデルを選択。キー未設定・AI提案が曖昧な場合は手動で列を選択できます。明細行・取引金額・口座名は送信しません。AIの使用には別途API料金が発生します。
+- 回帰テスト: `node --test test/unit/*.test.js`、ブラウザ用 `test/csv-format-browser.html`（ダミーデータ）。

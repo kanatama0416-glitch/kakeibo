@@ -9,6 +9,8 @@ on:
       - "app.js"
       - "boot.js"
       - "test/personal-browser*"
+      - "test/csv-format-browser.html"
+      - "lib/csv-format*.js"
       - ".github/workflows/personal-browser-test.yml"
 permissions:
   contents: read
@@ -35,5 +37,17 @@ jobs:
           print(result)
           if not result.startswith('TEST_PASS'):
               print(open('/tmp/personal-browser-chrome.log').read()[-3000:])
+              raise SystemExit(1)
+          PY
+
+          google-chrome --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --window-size=390,844 --virtual-time-budget=30000 --dump-dom http://127.0.0.1:8765/test/csv-format-browser.html > /tmp/csv-format-browser-result.html 2>/tmp/csv-format-browser-chrome.log
+          python3 - <<'PY'
+          import re, html
+          s=open('/tmp/csv-format-browser-result.html').read()
+          m=re.search(r'<pre id="result">(.*?)</pre>',s,re.S)
+          result=html.unescape(m.group(1)) if m else 'No result element'
+          print(result)
+          if not result.startswith('TEST_PASS'):
+              print(open('/tmp/csv-format-browser-chrome.log').read()[-3000:])
               raise SystemExit(1)
           PY

@@ -532,6 +532,29 @@
     return inserted.data;
   }
 
+  async function getCsvFormats(sourceKey) {
+    if (!personal || !personalToken) throw new Error("個人用家計簿のロックを解除してください。");
+    var result = await ledgerTable("csv_formats").select("signature,mapping").eq("source_key", sourceKey);
+    if (result.error) throw result.error;
+    return result.data || [];
+  }
+  async function saveCsvFormat(sourceKey, signature, mapping) {
+    if (!personal || !personalToken) throw new Error("個人用家計簿のロックを解除してください。");
+    var result = await ledgerTable("csv_formats").upsert({
+      source_key:sourceKey, signature:signature, mapping:mapping, updated_at:new Date().toISOString()
+    }, {onConflict:"source_key,signature"}).select("signature").single();
+    if (result.error) throw result.error;
+    return result.data;
+  }
+  async function suggestCsvFormat(headers, bank) {
+    if (!personal || !personalToken) throw new Error("個人用家計簿のロックを解除してください。");
+    var result = await client.functions.invoke("csv-format-suggest", {
+      headers:{"x-kakeibo-personal-token":personalToken}, body:{headers:headers, bank:bank}
+    });
+    if (result.error) throw new Error("AI提案を利用できません。API設定を確認するか、列を手動で選択してください。");
+    return result.data;
+  }
+
   async function importCsvTransactions(rows, batchMeta) {
     if (!rows || !rows.length) return { transactions:[], batch:null };
 
@@ -882,6 +905,9 @@
     deleteTransaction: deleteTransaction,
     addManualTransaction: addManualTransaction,
     importCsvTransactions: importCsvTransactions,
+    getCsvFormats: getCsvFormats,
+    saveCsvFormat: saveCsvFormat,
+    suggestCsvFormat: suggestCsvFormat,
     addInitialExpense: addInitialExpense,
     updateInitialExpense: updateInitialExpense,
     deleteInitialExpense: deleteInitialExpense,
