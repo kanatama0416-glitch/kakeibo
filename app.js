@@ -3224,13 +3224,7 @@
     renderTransactionSourceMeta(tx);
     document.getElementById("classifyDialog").showModal();
     if (personalMode && window.KakeiboPersonalFinance) {
-      var financeButton = document.getElementById("personalFinanceEditButton");
-      if (!financeButton) {
-        financeButton = document.createElement("button");
-        financeButton.id = "personalFinanceEditButton"; financeButton.type = "button"; financeButton.className = "soft-button"; financeButton.textContent = "事業管理・用途の仕分け";
-        document.querySelector("#classifyDialog form").appendChild(financeButton);
-      }
-      financeButton.onclick = function () { document.getElementById("classifyDialog").close(); window.KakeiboPersonalFinance.edit(id); };
+      window.KakeiboPersonalFinance.openEditPurpose(tx);
       if (window.KakeiboPersonalFinance.openReceiptEditor) window.KakeiboPersonalFinance.openReceiptEditor(id);
     }
   }
@@ -4345,8 +4339,11 @@
     }
   });
 
+  var classifySaving = false;
+  document.getElementById("classifyDialog").addEventListener("cancel", function(event){ if(classifySaving)event.preventDefault(); });
   document.getElementById("classifyForm").addEventListener("submit", async function (event) {
     event.preventDefault();
+    if(classifySaving)return;
 
     var id = Number(document.getElementById("classifyId").value);
     var existing = state.data.transactions.find(function (x) {
@@ -4394,10 +4391,23 @@
       return;
     }
 
+    var saveButton=event.submitter||this.querySelector('button[value="save"]');
+    var closeButton=this.querySelector("[data-close-dialog]");
+    var editActions=Array.from(this.querySelectorAll("#deleteTransactionButton,#classifyPurposeAdvanced")).map(function(button){return {button:button,disabled:button.disabled};});
+    editActions.forEach(function(action){action.button.disabled=true;});
+    classifySaving=true;
+    if(saveButton)saveButton.disabled=true;
+    if(closeButton)closeButton.disabled=true;
     try {
       var finance = personalMode && window.KakeiboPersonalFinance;
+      if(personalMode&&(!finance||!finance.prepareEditPurpose))throw new Error("支出区分を読み込めません。再読み込みしてください。");
+      var purpose=finance?finance.prepareEditPurpose(tx):null;
       var receipt = finance && finance.prepareReceipt ? await finance.prepareReceipt("classifyReceipt", tx) : null;
       await window.kakeiboDb.updateTransaction(id, tx, remember);
+      if(purpose){
+        try{await finance.saveEditPurpose(id,purpose);}
+        catch(error){alert("明細の基本情報は保存しましたが、支出区分を保存できませんでした。区分を確認して再度保存してください。\n"+(error.message||error));await reloadData();render();return;}
+      }
       if (receipt) {
         try { await finance.saveReceipt(id, receipt); }
         catch (error) { alert("明細は保存しましたが、領収書を保存できませんでした。領収書を選び直して再度保存してください。\n" + (error.message || error)); await reloadData(); render(); return; }
@@ -4411,8 +4421,13 @@
       alert(
         message.indexOf("SETTLED_MONTH_LOCKED") !== -1
           ? "精算済みの月は変更できません。先に支払済み記録を取り消してください。"
-          : "明細の変更を保存できませんでした。"
+          : "明細の変更を保存できませんでした。"+(message?"\n"+message:"")
       );
+    } finally {
+      classifySaving=false;
+      if(saveButton)saveButton.disabled=false;
+      if(closeButton)closeButton.disabled=false;
+      editActions.forEach(function(action){action.button.disabled=action.disabled;});
     }
   });
 
