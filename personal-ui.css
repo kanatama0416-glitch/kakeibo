@@ -1,0 +1,129 @@
+/* Personal ledger only. Shared household screens retain their existing appearance. */
+html.personal-ledger {
+  --personal-ink: #302638;
+  --personal-plum: #624674;
+  --personal-muted: #6f6475;
+  --personal-border: #e5dce9;
+  --personal-paper: #fff;
+  --personal-green: #427867;
+}
+
+html.personal-ledger #allTransactions { gap: 17px; }
+html.personal-ledger .personal-day-group { min-width:0; }
+html.personal-ledger .personal-day-heading {
+  display:flex; align-items:baseline; justify-content:space-between; gap:8px;
+  padding:0 2px 7px; color:var(--personal-muted);
+}
+html.personal-ledger .personal-day-heading h3 { margin:0; font-size:14px; font-weight:800; color:var(--personal-ink); }
+html.personal-ledger .personal-day-heading > span { font-size:11px; text-align:right; }
+html.personal-ledger .personal-day-heading strong { font-size:13px; color:var(--personal-ink); margin-left:4px; font-variant-numeric:tabular-nums; }
+html.personal-ledger .personal-day-items {
+  background:var(--personal-paper); border:1px solid var(--personal-border);
+  border-radius:15px; overflow:hidden;
+}
+html.personal-ledger #allTransactions .personal-day-items .transaction-row.personal-simple-tx {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 10px;
+  padding:12px 14px; min-height:68px; margin:0;
+  border:0; border-bottom:1px solid #eee9f0; border-radius:0; box-shadow:none;
+  position:relative; background:#fff; color:var(--personal-ink);
+}
+html.personal-ledger #allTransactions .personal-day-items .personal-simple-tx:last-child { border-bottom:0; }
+html.personal-ledger #allTransactions .personal-day-items .personal-simple-tx:active { background:#f8f4fa; }
+html.personal-ledger #allTransactions .personal-day-items .personal-simple-tx:focus-visible { outline:2px solid #9977ac; outline-offset:-3px; }
+html.personal-ledger #allTransactions .personal-simple-title {font-size:15px; font-weight:700; color:var(--personal-ink); }
+html.personal-ledger #allTransactions .personal-simple-amount { font-size:17px; font-weight:800; color:var(--personal-ink); }
+html.personal-ledger #allTransactions .personal-simple-meta { font-size:12px; color:var(--personal-muted); }
+html.personal-ledger #allTransactions .personal-simple-type {
+  padding:0; background:transparent; font-size:11px; font-weight:700; color:var(--personal-muted);
+  display:flex; gap:5px; align-items:center; max-width:130px;
+}
+html.personal-ledger #allTransactions .personal-simple-type::before {
+  content:""; flex:none; width:7px; height:7px; background:#9a91a1; border-radius:2px;
+}
+html.personal-ledger #allTransactions .personal-simple-type[data-personal-type="活動経費"] { color:var(--personal-plum); }
+html.personal-ledger #allTransactions .personal-simple-type[data-personal-type="活動経費"]::before {background:#9472af;}
+html.personal-ledger #allTransactions .personal-simple-type[data-personal-type="事業経費"] {color:var(--personal-green);}
+html.personal-ledger #allTransactions .personal-simple-type[data-personal-type="事業経費"]::before {background:#60a184;}
+
+/* Report: one period total and a linked donut, then a directly labelled bar list. */
+html.personal-ledger [data-screen="analysis"] .analysis-summary-card {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(100px,42%);
+  grid-template-rows:auto auto; align-items:center; column-gap:4px; row-gap:2px;
+  text-align:left; padding:17px; border:1px solid var(--personal-border);
+  border-radius:18px; background:#fff; box-shadow:none; min-height:132px;
+}
+html.personal-ledger [data-screen="analysis"] #analysisRangeLabel {
+  grid-column:1; grid-row:1; font-size:12px; color:var(--personal-muted); align-self:end; white-space:normal;
+}
+html.personal-ledger [data-screen="analysis"] #analysisRangeTotal {
+  grid-column:1; grid-row:2; align-self:start; font-size:clamp(23px,6.7vw,32px);
+  line-height:1.2; letter-spacing:-.025em; overflow-wrap:anywhere; color:var(--personal-ink);
+}
+html.personal-ledger [data-screen="analysis"] #personalAnalysisDonut {
+  grid-column:2; grid-row:1/3; margin:0; max-width:150px; justify-self:center; width:100%;
+}
+html.personal-ledger #personalAnalysisDonut .personal-donut-center { padding:21px; gap:2px; color:var(--personal-ink); }
+html.personal-ledger #personalAnalysisDonut .personal-donut-center span {font-size:11px; line-height:1.15;}
+html.personal-ledger #personalAnalysisDonut .personal-donut-center strong {font-size:clamp(10px,3.3vw,15px); letter-spacing:-.03em;}
+html.personal-ledger #personalAnalysisDonut .personal-donut-note {font-size:10px!important; text-align:center; line-height:1.3;}
+html.personal-ledger #personalAnalysisDetailsList {
+  display:grid; gap:0; background:#fff; border:1px solid var(--personal-border);
+  border-radius:15px; overflow:hidden;
+}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-accordion,
+html.personal-ledger #personalAnalysisDetailsList .personal-category-accordion:last-child {
+  border:0; border-bottom:1px solid #eee9f0; border-radius:0; background:#fff; overflow:hidden;
+}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-accordion:last-child {border-bottom:0;}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-summary {
+  grid-template-columns:10px minmax(0,1fr) auto 16px;
+  gap:5px 9px; padding:12px 13px; min-height:66px;
+}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-dot {
+  width:9px; height:9px; border-radius:2px; background:var(--category-color);
+}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-summary > strong {font-size:14px; line-height:1.35; color:var(--personal-ink);}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-value { flex-direction:row; align-items:baseline; gap:7px; }
+html.personal-ledger #personalAnalysisDetailsList .personal-category-value>b {font-size:15px; color:var(--personal-ink);}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-percent {font-size:11px!important; min-width:36px; text-align:right; color:var(--personal-muted);}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-chevron { width:16px; height:16px; background:transparent; }
+html.personal-ledger #personalAnalysisDetailsList .personal-category-track {grid-column:2/4; height:5px; border-radius:3px; background:#f0ebf3; overflow:hidden;}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-track i {display:block; height:100%; border-radius:3px;}
+html.personal-ledger #personalAnalysisDetailsList .personal-category-body {background:#f8f5fa;border-top:1px solid #eee9f0;}
+html.personal-ledger #personalAnalysisDetailsList .personal-merchant-card {box-shadow:none;}
+
+/* Business tab: the same ledger calculations shown as budget and reimbursement cards. */
+html.personal-ledger #personalFinance .pf-budget-hero {
+  padding:18px; gap:7px; background:var(--personal-plum); color:#fff;
+  border:0; border-radius:19px; margin:0 0 12px;
+}
+html.personal-ledger #personalFinance .pf-budget-hero > span,
+html.personal-ledger #personalFinance .pf-budget-hero > small {color:#f2eaf7;}
+html.personal-ledger #personalFinance .pf-budget-hero .pf-budget-balance {
+  color:#fff; font-size:clamp(23px,7vw,34px); line-height:1.25; overflow-wrap:anywhere;
+}
+html.personal-ledger #personalFinance .pf-budget-track {height:8px; background:#8f77a0; border-radius:4px; overflow:hidden; margin:5px 0 0;}
+html.personal-ledger #personalFinance .pf-budget-track i {display:block; height:100%; border-radius:4px; background:#efe5f5;}
+html.personal-ledger #personalFinance .pf-budget-month {display:flex; justify-content:space-between; align-items:baseline; gap:9px; border-top:1px solid #9e89ac; padding-top:11px; margin-top:6px;}
+html.personal-ledger #personalFinance .pf-budget-month span {font-size:13px; color:#f2eaf7;}
+html.personal-ledger #personalFinance .pf-budget-month b {font-size:19px; color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums;}
+html.personal-ledger #personalFinance .pf-budget-setup {border:1px solid #bda9ca; background:transparent; color:white; min-height:44px; border-radius:10px; margin-top:4px; font-weight:700;}
+html.personal-ledger #personalFinance .pf-pending-summary {border:1px solid var(--personal-border); border-radius:15px; background:#fff; padding:14px; margin:14px 0;}
+html.personal-ledger #personalFinance .pf-pending-total {display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 10px; padding-bottom:10px;}
+html.personal-ledger #personalFinance .pf-pending-total span {font-size:13px; color:var(--personal-muted); font-weight:700;}
+html.personal-ledger #personalFinance .pf-pending-total strong {font-size:24px; color:var(--personal-plum); font-variant-numeric:tabular-nums;}
+html.personal-ledger #personalFinance .pf-pending-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+html.personal-ledger #personalFinance .pf-pending-grid .pf-metric {border:0; border-radius:10px; background:#f5eff8; padding:11px 9px;}
+html.personal-ledger #personalFinance .pf-pending-grid .pf-metric span {font-size:12px!important; line-height:1.35; color:var(--personal-muted);}
+html.personal-ledger #personalFinance .pf-pending-grid .pf-metric strong {font-size:clamp(17px,4.8vw,23px); color:var(--personal-ink);}
+html.personal-ledger #personalFinance .pf-budget-item {border-bottom:1px solid var(--personal-border); padding-bottom:10px;}
+html.personal-ledger #personalFinance .pf-budget-item .pf-row {border-bottom:0;}
+html.personal-ledger #personalFinance .pf-budget-item-track {height:6px; background:#eae3ef; border-radius:4px; overflow:hidden; margin:0 1px;}
+html.personal-ledger #personalFinance .pf-budget-item-track i {display:block; height:100%; border-radius:4px; background:#8d70a8;}
+html.personal-ledger #personalFinance .pf-budget-item-track i.is-over {background:#b85a4b;}
+@media(max-width:350px){
+  html.personal-ledger [data-screen="analysis"] .analysis-summary-card {padding:12px; grid-template-columns:minmax(0,1fr) 105px;}
+  html.personal-ledger #personalAnalysisDetailsList .personal-category-value {flex-direction:column; align-items:flex-end; gap:1px;}
+  html.personal-ledger #allTransactions .personal-day-items .transaction-row.personal-simple-tx {padding:11px 10px;}
+  html.personal-ledger #personalFinance .pf-budget-hero {padding:14px;}
+}
