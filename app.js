@@ -1868,14 +1868,31 @@
     return month && month !== monthKeyFromDate(tx.date) ? monthLabel(month) + "精算" : "";
   }
 
-  function personalSimpleTxRow(tx) {
+  function personalSimpleTxRow(tx, inTimeline) {
     var finance=window.KakeiboPersonalFinance;
     var type=finance&&finance.expenseTypeLabel?finance.expenseTypeLabel(tx):"確認中";
     return '<button type="button" class="transaction-row transaction-edit-row personal-simple-tx'+(tx.pending?' is-pending':'')+'" '+txRowTarget(tx)+'>'+
       '<span class="personal-simple-title">'+escapeHtml(tx.merchant_name||"利用先不明")+'</span>'+
       '<strong class="personal-simple-amount">'+yen(tx.amount)+'</strong>'+
-      '<span class="personal-simple-meta">'+escapeHtml(shortDate(tx.date))+' ・ '+escapeHtml(categoryLabel(tx))+(tx.pending?' ・ '+escapeHtml(pendingLabel(tx)):'')+'</span>'+
+      '<span class="personal-simple-meta">'+(inTimeline?'':escapeHtml(shortDate(tx.date))+' ・ ')+escapeHtml(categoryLabel(tx))+(tx.pending?' ・ '+escapeHtml(pendingLabel(tx)):'')+'</span>'+
       '<span class="personal-simple-type" data-personal-type="'+escapeHtml(type)+'">'+escapeHtml(type)+'</span></button>';
+  }
+
+  function personalDailyLedgerRows(transactions) {
+    var groups = new Map();
+    transactions.forEach(function (tx) {
+      var day = String(tx.date || "");
+      if (!groups.has(day)) groups.set(day, []);
+      groups.get(day).push(tx);
+    });
+    return Array.from(groups.entries()).map(function (entry) {
+      var day = entry[0], items = entry[1];
+      var title = /^\d{4}-\d{2}-\d{2}$/.test(day) ? shortDate(day).replace("/", "月") + "日" : "日付不明";
+      var total = items.reduce(function (sum, tx) { return sum + Number(tx.amount || 0); }, 0);
+      return '<section class="personal-day-group" aria-label="' + escapeHtml(title + "の明細") + '">' +
+        '<header class="personal-day-heading"><h3>' + escapeHtml(title) + '</h3><span>明細合計 <strong>' + yen(total) + '</strong></span></header>' +
+        '<div class="personal-day-items">' + items.map(function (tx) { return personalSimpleTxRow(tx, true); }).join("") + '</div></section>';
+    }).join("");
   }
 
   function ledgerTxRow(tx) {
@@ -2367,28 +2384,6 @@
     });
   }
 
-  // Friendly, monochrome category pictograms; custom categories fall back to a tag.
-  function personalAnalysisIcon(category) {
-    var icons = {
-      "税金・社会保険": '<path d="M3 9l9-5 9 5v2H3zM5 20h14M7 11v7m5-7v7m5-7v7M3 20v1h18v-1"/>',
-      "家賃": '<path d="M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6"/>',
-      "食費": '<path d="M3 9h18l-2 11H5zM7 9l4-6m6 6-4-6M9 13v3m6-3v3"/>',
-      "外食": '<path d="M5 3v6c0 3 4 3 4 0V3M7 3v18M15 3v18M15 3c-3 3-3 8 0 9h3V3z"/>',
-      "日用品": '<path d="M9 8V5h6M12 5V3h5M10 8h4l4 4v8H6v-8zM9 15h6"/>',
-      "交通費": '<rect x="5" y="3" width="14" height="15" rx="4"/><path d="M5 10h14M8 18l-2 3m10-3 2 3M9 14h.1m5.9 0h.1M9 6h6"/>',
-      "保険料": '<path d="M12 3l8 3v5c0 5-4 8-8 10-4-2-8-5-8-10V6zM12 8v7m-3.5-3.5h7"/>',
-      "家具・家電": '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M8 21h8m-4-3v3M8 9h8"/>',
-      "趣味・娯楽": '<path d="M7 7h10a4 4 0 014 3l1 5a3 3 0 01-5 3l-3-3h-4l-3 3a3 3 0 01-5-3l1-5a4 4 0 014-3zM7 10v4m-2-2h4m6 0h.1m3-2h.1"/>',
-      "送金": '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18m-5 5h2M7 3h10"/>',
-      "通信・サブスク": '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10 5h4m-3 13h2"/>',
-      "光熱費": '<path d="M13 2L5 13h6l-1 9 9-12h-7z"/>',
-      "医療費": '<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M9 6V3h6v3m-3 4v7m-3.5-3.5h7"/>',
-      "衣服": '<path d="M8 3l4 3 4-3 6 4-3 5-3-2v11H8V10l-3 2-3-5z"/>'
-    };
-    var pictogram=Object.prototype.hasOwnProperty.call(icons,category)?icons[category]:'<path d="M3 4h9l9 9-8 8-10-10z"/><circle cx="8" cy="9" r="1"/>';
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+pictogram+'</svg>';
-  }
-
   function renderPersonalAnalysisDetails(months, categories, colorMap, rows) {
     var section = document.getElementById("personalAnalysisDetails");
     if (!section) return;
@@ -2402,7 +2397,6 @@
       return api.summarize(transactions, {category:category,startMonth:months[0],endMonth:months[months.length - 1],personal:true});
     });
     var positiveTotal = results.reduce(function(sum,r){return sum+Math.max(0,r.total);},0);
-    var netTotal = results.reduce(function(sum,r){return sum+r.total;},0);
     heading.textContent = "費目別の内訳";
     summary.textContent = results.reduce(function (sum, r) { return sum + r.count; }, 0) + "件 ・ " + yen(results.reduce(function (sum, r) { return sum + r.total; }, 0));
     list.innerHTML = results.map(function (result, index) {
@@ -2423,7 +2417,7 @@
       var percent = positiveTotal ? Math.max(0,result.total)/positiveTotal*100 : 0;
       var color = colorMap[category];
       return '<details class="personal-category-accordion" data-category="' + escapeHtml(category) + '"' + (expanded ? ' open' : '') + '>' +
-        '<summary class="personal-category-summary" style="--category-color:' + color + '"><span class="personal-category-pictogram" aria-hidden="true">' + personalAnalysisIcon(category) + '</span><strong>' + escapeHtml(category) + '</strong><span class="personal-category-value"><b>' + yen(result.total) + '</b><span class="personal-category-percent">' + (result.total < 0 ? '—' : percent.toFixed(1) + '%') + '</span></span><span class="personal-category-chevron" aria-hidden="true"></span></summary>' +
+        '<summary class="personal-category-summary" style="--category-color:' + color + '"><span class="personal-category-dot" aria-hidden="true"></span><strong>' + escapeHtml(category) + '</strong><span class="personal-category-value"><b>' + yen(result.total) + '</b><span class="personal-category-percent">' + (result.total < 0 ? '—' : percent.toFixed(1) + '%') + '</span></span><span class="personal-category-chevron" aria-hidden="true"></span><span class="personal-category-track" aria-hidden="true"><i style="width:' + Math.min(100, percent) + '%;background:' + color + '"></i></span></summary>' +
         '<div class="personal-category-body">' + merchants.map(function (group) {
           var fixed = state.personalCostFilter === "fixed";
           return '<article class="personal-merchant-card"><span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' + (state.personalCostFilter === "all" ? "支出" : fixed ? "事業経費" : "生活費") + '</span>' +
@@ -2442,12 +2436,12 @@
       var segments=results.map(function(r){
         var p=positiveTotal?Math.max(0,r.total)/positiveTotal*100:0;
         if(!p)return "";
-        var circle='<circle cx="100" cy="100" r="76" fill="none" stroke="'+colorMap[r.category]+'" stroke-width="30" pathLength="100" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+(-offset)+'" transform="rotate(-90 100 100)" opacity="'+(!category||category===r.category?1:.22)+'"/>';
+        var circle='<circle cx="100" cy="100" r="76" fill="none" stroke="'+colorMap[r.category]+'" stroke-width="22" pathLength="100" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+(-offset)+'" transform="rotate(-90 100 100)" opacity="'+(!category||category===r.category?1:.22)+'"/>';
         offset+=p;
         return circle;
       }).join("");
       var active=results.find(function(r){return r.category===category;});
-      document.getElementById("personalAnalysisDonut").innerHTML='<div class="personal-donut-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="76" fill="none" stroke="#ebe5ef" stroke-width="30"/>'+segments+'</svg><div class="personal-donut-center"><span>'+escapeHtml(active?active.category:"支出合計")+'</span><strong>'+yen(active?active.total:netTotal)+'</strong></div></div>'+(results.some(function(r){return r.total<0;})?'<p class="personal-donut-note">割合はプラスの費目合計を基準に表示（返金は支出合計に反映）</p>':'');
+      document.getElementById("personalAnalysisDonut").innerHTML='<div class="personal-donut-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="76" fill="none" stroke="#ebe5ef" stroke-width="22"/>'+segments+'</svg><div class="personal-donut-center"><span>'+escapeHtml(active?active.category:"支出内訳")+'</span>'+(active?'<strong>'+yen(active.total)+'</strong>':"")+'</div></div>'+(results.some(function(r){return r.total<0;})?'<p class="personal-donut-note">割合はプラスの費目合計を基準に表示（返金は支出合計に反映）</p>':'');
     }
     drawDonut(openNames.indexOf(state.analysisCategory)!==-1?state.analysisCategory:"");
     list.querySelectorAll("details").forEach(function(detail){
@@ -2998,7 +2992,7 @@
       chip.classList.toggle("active", key === state.filter);
       chip.textContent = chipLabels[key] + " " + Number(bucketCounts[key] || 0);
     });
-    document.getElementById("allTransactions").innerHTML = filtered.map(ledgerTxRow).join("");
+    document.getElementById("allTransactions").innerHTML = personalMode ? personalDailyLedgerRows(filtered) : filtered.map(ledgerTxRow).join("");
     var emptyMessages = {
       all:fullMonthLabel(state.currentMonth) + "の明細はまだありません。",
       unsorted:ledgerTx.length ? "仕分けが必要な明細はありません。" : fullMonthLabel(state.currentMonth) + "の明細はまだありません。",
