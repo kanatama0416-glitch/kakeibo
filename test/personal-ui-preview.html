@@ -1,0 +1,45 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>Personal UI check</title>
+<pre id="result">TEST_PENDING</pre><iframe id="demo" src="../portfolio.html" style="width:390px;height:844px;border:0"></iframe>
+<script>
+(async()=>{
+const frame=document.querySelector('iframe'),out=document.querySelector('#result'),checks=[];
+const wait=async(f)=>{for(let i=0;i<240;i++){if(f())return;await new Promise(r=>setTimeout(r,50));}throw Error('Timeout');};
+const doc=()=>frame.contentDocument,$=s=>doc().querySelector(s),all=s=>Array.from(doc().querySelectorAll(s));
+const assert=(v,s)=>{if(!v)throw Error(s);checks.push(s)};
+try{
+await wait(()=>$('#personalFinance .pf-budget-hero')&&$('.demo-period-nav')&&$('#allTransactions .personal-day-group'));
+const w=frame.contentWindow;
+const click=s=>$(s).click();
+click('.nav-item[data-go="transactions"]');
+assert(all('#allTransactions .personal-day-group').length>0,'timeline contains date groups');
+const rows=all('#allTransactions [data-edit-tx]');
+assert(rows.length>0&&rows.every(x=>x.closest('.personal-day-group')),'editable rows remain grouped');
+assert(all('.personal-day-heading h3').every(e=>e.textContent.includes('月')),'dates displayed once per group');
+assert(w.getComputedStyle($('.personal-day-items')).borderTopLeftRadius==='15px','new timeline styling loaded');
+rows[0].click();await wait(()=>$('#classifyDialog').open);
+assert($('#classifyDialog').open,'transaction editor opens');
+$('#classifyDialog').close();
+click('.nav-item[data-go="analysis"]');await wait(()=>$('#personalAnalysisDonut svg'));
+assert(!!$('#personalAnalysisDonut svg'),'donut remains');
+assert(all('#personalAnalysisDetailsList .personal-category-track').length>0,'labelled category bars');
+const cat=$('#personalAnalysisDetailsList summary');cat.click();await wait(()=>cat.closest('details').open);
+assert(cat.closest('details').open,'category expands');
+assert(!!cat.closest('details').querySelector('[data-edit-tx]'),'category detail remains editable');
+click('.nav-item[data-go="money"]');await wait(()=>$('#personalFinance .pf-pending-total'));
+assert($('#personalFinance .pf-pending-total').textContent.includes('¥16,400'),'pending total matches fixture');
+assert(!!$('.pf-budget-track')||!!$('.pf-budget-setup'),'budget tracking or setup visible');
+assert(!!$('.pf-budget-month'),'monthly activity amount preserved');
+assert(!!$('.pf-pending-grid'),'activity statuses visible');
+assert(w.getComputedStyle($('.pf-budget-hero')).backgroundColor==='rgb(98, 70, 116)','new budget card style loaded');
+for(const width of [390,320]){
+ frame.style.width=width+'px';await new Promise(r=>setTimeout(r,100));
+ for(const tab of ['transactions','analysis','money']){
+  click('.nav-item[data-go="'+tab+'"]');await new Promise(r=>setTimeout(r,50));
+  const active=$('[data-screen="'+tab+'"]');
+  assert(active.scrollWidth <= active.clientWidth+2,'no horizontal overflow '+tab+' '+width);
+ }
+}
+out.textContent='TEST_PASS\n'+checks.join('\n');
+}catch(e){out.textContent='TEST_FAIL '+e.message+'\n'+checks.join('\n');}
+})();
+</script></html>
