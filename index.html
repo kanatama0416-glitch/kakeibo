@@ -366,6 +366,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
 .personal-simple-type[data-personal-type="活動経費"]{color:#75518b;background:#efe5f5}
 .personal-simple-type[data-personal-type="事業経費"]{color:#426b58;background:#e9f2ec}
 </style>
+  <link rel="stylesheet" href="./personal-ui.css?v=20261219-PERSONALUI1">
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -1211,8 +1212,8 @@ const attachFinance=()=>{
   const finance=document.getElementById("personalFinance");
   if(!finance)return false;
   const flow=()=>{
-    const lead=finance.querySelector(".pf-lead");
-    if(!lead||!lead.textContent.includes("まだ返ってきていないお金")||finance.querySelector(".demo-activity-flow"))return;
+    const lead=finance.querySelector(".pf-pending-summary");
+    if(!lead||finance.querySelector(".demo-activity-flow"))return;
     const box=document.createElement("div");box.className="demo-activity-flow";box.setAttribute("aria-label","活動経費の精算の流れ");
     box.innerHTML='<ol><li>支出登録</li><li>申請</li><li>入金登録</li><li>精算完了</li></ol><p>登録した明細を選び、申請と入金を記録すると未精算額が更新されます。</p>';
     lead.after(box);
@@ -1222,6 +1223,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261219-CSVFORMAT1"></script>
+  <script src="./boot.js?v=20261219-PERSONALUI1"></script>
 </body>
 </html>
