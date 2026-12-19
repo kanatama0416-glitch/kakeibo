@@ -440,4 +440,13 @@ add("tx:931","transaction",{tax:"business",activity:"none",expected:0,percent:10
 const fiscalYear=new Date().getFullYear()-(new Date().getMonth()<3?1:0);
 [["旅費交通費",120000],["印刷費",50000],["消耗品費",80000],["研修費",60000]].forEach(([category,amount],i)=>add("budget:"+i,"budget",{year:fiscalYear,category,amount}));
 db.client={from(table){if(table!=="personal_finance_records")throw Error("Demo only");let op="select",value,filters=[],single=false,range=null;const q={select(){return q},order(){return q},range(a,b){range=[a,b];return q},eq(k,v){filters.push([k,v]);return q},single(){single=true;return q},insert(v){op="insert";value=v;return q},update(v){op="update";value=v;return q},delete(){op="delete";return q},then(resolve,reject){try{let found=rows.filter(r=>filters.every(([k,v])=>r[k]===v));if(op==="insert"){found=[JSON.parse(JSON.stringify(value))];rows.push(...found)}if(op==="update")found.forEach(r=>Object.assign(r,JSON.parse(JSON.stringify(value))));if(op==="delete")found.forEach(r=>rows.splice(rows.indexOf(r),1));if(range)found=found.slice(range[0],range[1]+1);return Promise.resolve({data:JSON.parse(JSON.stringify(single?found[0]||null:found)),error:single&&!found.length?{message:"明細なし"}:null}).then(resolve,reject)}catch(e){return Promise.reject(e).then(resolve,reject)}}};return q;}};
+/* Demo CSV mappings are in-memory only; never call external AI or production storage. */
+const demoCsvFormats = new Map();
+db.getCsvFormats = async function(key){return JSON.parse(JSON.stringify(demoCsvFormats.get(key)||[]));};
+db.saveCsvFormat = async function(key,signature,mapping){
+  const rows=(demoCsvFormats.get(key)||[]).filter(x=>x.signature!==signature);
+  rows.push({signature,mapping:JSON.parse(JSON.stringify(mapping))});demoCsvFormats.set(key,rows);
+};
+db.suggestCsvFormat = async function(){throw Error("デモではAIを利用しません。列は手動で選択してください。");};
+
 })();
