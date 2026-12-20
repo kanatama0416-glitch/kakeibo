@@ -57,6 +57,27 @@ try{
  await save("income");
  assert(window.fixtureRecords.some(r=>r.kind==="income"&&r.payload.withholding===10000),"income and withholding stored");
  assert($("#personalFinance").innerText.includes("294,000"),"annual profit after allocation");
+ window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12","2027-01"]);
+ assert($("#personalIncomeLedger").innerText.includes("290,000"),"existing tax income appears in ordinary ledger at net amount");
+ assert($("#personalIncomeAnalysis").innerText.includes("243,000"),"monthly cash difference counts 290k income + 30k reimbursements - 77k expenses");
+ click('#personalIncomeLedger [data-pf-action="cash-income"]:not([data-id])');
+ set("iTitle","TEST 入金だけ");set("iDate","2026-12-12");set("iCash",25000);
+ await save("cash-only registration");
+ const cash=window.fixtureRecords.find(r=>r.kind==="income"&&r.payload.title==="TEST 入金だけ");
+ assert(cash&&cash.payload.grossUnknown&&cash.payload.amount===0&&cash.payload.cashAmount===25000,"cash-only entry stores no invented gross amount");
+ assert($("#personalIncomeLedger").innerText.includes("315,000"),"income immediately refreshed");
+ assert($("#personalIncomeAnalysis").innerText.includes("268,000"),"analysis immediately refreshed");
+ click('#personalIncomeLedger [data-id="'+cash.id+'"]');
+ set("iCash",30000);await save("edit cash income");
+ assert(window.fixtureRecords.filter(r=>r.kind==="income").length===2&&$("#personalIncomeLedger").innerText.includes("320,000"),"edit replaces rather than duplicates");
+ tab("tax");set("pfCalendar","2026");assert($("#personalFinance").innerText.includes("報酬総額未確認")&&$("#personalFinance").innerText.includes("294,000"),"cash-only entry excluded from tax gross");
+ click('#personalIncomeLedger [data-id="'+cash.id+'"]');
+ click('#personalFinanceDialog [data-remove]');
+ await until(()=>!$("#personalFinanceDialog").open,"delete cash income");
+ assert(!window.fixtureRecords.some(r=>r.id===cash.id)&&$("#personalIncomeLedger").innerText.includes("290,000"),"delete refreshes same income record");
+ window.KakeiboPersonalFinance.renderIncomeAnalysis(["2027-01"]);
+ assert($("#personalIncomeAnalysis").innerText.includes("10,000")&&$("#personalIncomeAnalysis").innerText.includes("収入が未登録"),"January reimbursement does not become ordinary income");
+
  tab("business");set("pfBusinessMonth","2026-12");assert($("#personalFinance").innerText.includes("6,000")&&$("#personalFinance").innerText.includes("消耗品費"),"business expense monthly amount and category");expand("毎月の予定");action("recurring");
  set("rType","expense");set("rTitle","TEST 電気");set("rStart","2026-12");set("rAmount",8000);set("rRestTax","private");
  await save("recurring");

@@ -74,6 +74,19 @@
     .personal-ledger .pf-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#ede4f3;border:1px solid #e1d1e9;border-radius:16px;padding:4px;gap:2px;margin:0 0 18px}
     .personal-ledger .pf-tabs button{background:transparent;border:0;border-radius:12px;color:#78518f;font-weight:700;font-size:12px;min-height:44px;padding:7px 2px}
     .personal-ledger .pf-tabs button[aria-pressed="true"]{background:#78518f;color:white}
+    .personal-ledger #personalIncomeLedger,.personal-ledger #personalIncomeAnalysis{margin:12px 0 18px;min-width:0}
+    .personal-ledger .pf-cash-card{border:1px solid #e8dfec;background:#fff;border-radius:16px;padding:13px;margin-bottom:10px}
+    .personal-ledger .pf-cash-card .pf-toolbar{margin:0 0 8px}
+    .personal-ledger .pf-cash-card .pf-row{margin:6px 0}
+    .personal-ledger .pf-cash-card .pf-note{margin:8px 0 0}
+    .personal-ledger .pf-cash-month{margin-top:10px;padding-top:10px;border-top:1px solid #e8dfec}
+    .personal-ledger .pf-cash-month h4{margin:0 0 5px;font-size:14px;color:#51495a}
+    .personal-ledger .pf-cash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .personal-ledger .pf-cash-value{background:#f6f2f8;border-radius:10px;padding:9px;display:grid;gap:4px;min-width:0}
+    .personal-ledger .pf-cash-value span{font-size:11px;color:#655a6d}
+    .personal-ledger .pf-cash-value strong{font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .personal-ledger .pf-cash-value.is-positive strong{color:#286550}
+    .personal-ledger .pf-cash-value.is-negative strong{color:#a03542}
     .personal-ledger .pf-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:19px 0 10px}
     .personal-ledger .pf-toolbar h3{margin:0;font-size:16px}
     .personal-ledger .pf-toolbar select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:10px;background:white}
@@ -544,6 +557,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
               <span class="latest-import-action-chevron" aria-hidden="true">›</span>
             </button>
           </div>
+          <section id="personalIncomeLedger" class="personal-cost-only" aria-label="収入"></section>
           <div class="chips ledger-filters" aria-label="明細の絞り込み">
             <button class="chip active" data-filter="all">すべて</button>
             <button class="chip" data-filter="shared">共同</button>
@@ -614,6 +628,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
           </label>
         </div>
 
+        <section id="personalIncomeAnalysis" class="personal-cost-only" aria-label="月別収支"></section>
         <article class="analysis-summary-card">
           <span id="analysisRangeLabel">読み込み中…</span>
           <strong id="analysisRangeTotal">—</strong>
@@ -1223,6 +1238,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261219-PERSONALUI1"></script>
+  <script src="./boot.js?v=20261220-INCOME1"></script>
 </body>
 </html>

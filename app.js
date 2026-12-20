@@ -52,6 +52,9 @@
       if (month && month < earliest) earliest = month;
     });
 
+    if (personalMode && window.KakeiboPersonalFinance && window.KakeiboPersonalFinance.incomeMonths) window.KakeiboPersonalFinance.incomeMonths().forEach(function (month) {
+      if (month && month < earliest) earliest = month;
+    });
     return earliest;
   }
 
@@ -2481,6 +2484,7 @@
   function renderAnalysisChart() {
     syncAnalysisRangeControls();
     var months = analysisMonths();
+    if (personalMode && window.KakeiboPersonalFinance && window.KakeiboPersonalFinance.renderIncomeAnalysis) window.KakeiboPersonalFinance.renderIncomeAnalysis(months);
     if (personalMode) renderPersonalCostAnalysis(months);
     var rows = months.map(function (month) {
       var txs = (personalMode ? personalAnalysisTransactions(state.personalCostFilter) : state.data.transactions).filter(function (t) { return monthKeyFromDate(t.date) === month; });
@@ -3573,7 +3577,7 @@
     } finally { personalRefreshPending = false; }
   }
 
-  document.addEventListener("personal-finance-updated",function(){if(!personalMode)return;if(document.querySelector('[data-screen="analysis"].active'))renderAnalysisChart();document.querySelectorAll(".personal-simple-tx[data-edit-tx]").forEach(function(row){var tx=state.data.transactions.find(function(t){return String(t.id)===row.dataset.editTx;});if(!tx)return;var label=window.KakeiboPersonalFinance.expenseTypeLabel(tx),el=row.querySelector(".personal-simple-type");if(el){el.textContent=label;el.dataset.personalType=label;}});});
+  document.addEventListener("personal-finance-updated",function(){if(!personalMode)return;if(state.started&&state.data)initMonthSelect();if(document.querySelector('[data-screen="analysis"].active'))renderAnalysisChart();document.querySelectorAll(".personal-simple-tx[data-edit-tx]").forEach(function(row){var tx=state.data.transactions.find(function(t){return String(t.id)===row.dataset.editTx;});if(!tx)return;var label=window.KakeiboPersonalFinance.expenseTypeLabel(tx),el=row.querySelector(".personal-simple-type");if(el){el.textContent=label;el.dataset.personalType=label;}});});
   function go(screen) {
     if(personalMode&&screen==="analysis"){state.analysisStartMonth=actualMonthKey();state.analysisEndMonth=actualMonthKey();state.analysisCategory=null;state.personalCostFilter="all";renderAnalysisChart();}
     document.querySelectorAll(".screen").forEach(function (x) {

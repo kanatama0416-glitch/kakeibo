@@ -60,3 +60,19 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  }
  assert.ok(home.innerHTML.includes("50,000"));assert.equal(label.textContent,"事業管理");
 });
+
+test("cash summary shares income records, counts actual payments once and excludes unpaid/other ledger",()=>{
+ const ts=[t(1,"2026-12-01",65000),t(2,"2026-12-02",12000),t(3,"2026-12-03",-2000),t(4,"2026-12-04",99999,"shared"),{...t(5,"2026-12-01",999),status:"unclassified"}];
+ const rs=[tx(1,[part("a",65000,{activity:"advance",tax:"advance",expected:65000,received:10000,receivedDate:"2026-12-05"})]),
+  batch("p","2026-12-06","payment",[{key:"1:a",amount:20000}]),
+  batch("app","2026-12-01","application",[{key:"1:a",amount:65000}]),
+  batch("later","2027-01-01","payment",[{key:"1:a",amount:5000}]),
+  {kind:"income",payload:{date:"2026-12-02",accrualDate:"2026-11-30",type:"business",amount:300000,withholding:10000}},
+  {kind:"income",payload:{date:"2026-12-08",amount:0,cashAmount:25000,grossUnknown:true}},
+  {kind:"income",payload:{date:"",accrualDate:"2026-12-12",amount:100000}},
+  {kind:"income",payload:{date:"2027-01-15",amount:50000}}];
+ assert.deepEqual(C.cashSummary(ts,rs,"2026-12"),{income:315000,expense:75000,reimbursements:30000,balance:270000,incomeCount:2});
+ assert.deepEqual(C.cashSummary(ts,rs,"2027-01"),{income:50000,expense:0,reimbursements:5000,balance:55000,incomeCount:1});
+ assert.equal(C.incomeCash({date:"2026-12-01",amount:100000,cashAmount:73500,withholding:3000}),73500);
+ assert.equal(C.incomeCash({date:"",amount:100000}),0);
+});
