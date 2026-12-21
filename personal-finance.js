@@ -70,9 +70,8 @@ function renderIncomeAnalysis(months){
  var total={income:0,expense:0,reimbursements:0,balance:0,incomeCount:0};
  rows.forEach(function(row){Object.keys(total).forEach(function(k){total[k]+=row.totals[k];});});
  el.innerHTML='<div class="pf-cash-card">'+heading("収支（全支出）")+cashGrid(total)+
-   (total.incomeCount?"":empty("収入が未登録のため、収入0円として計算しています。"))+
    (rows.length>1?rows.map(function(row){return '<div class="pf-cash-month"><h4>'+e(row.month.replace("-","年")+"月")+'</h4>'+cashGrid(row.totals)+(row.totals.incomeCount?"":empty("収入未登録"))+'</div>';}).join(""):"")+
-   empty("収入と精算は入金日、支出は利用日。精算入金は収入と分けて集計し、差額に一度だけ反映します。未入金は収入に含めません。口座残高の増減とは異なります。")+'</div>';
+   '</div>';
 }
 async function openCashIncome(k){
  if(navigator.onLine===false){alert("収入の登録・編集はオンラインで利用できます。");return;}
