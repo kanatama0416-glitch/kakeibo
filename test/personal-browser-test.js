@@ -76,7 +76,9 @@ try{
  await until(()=>!$("#personalFinanceDialog").open,"delete cash income");
  assert(!window.fixtureRecords.some(r=>r.id===cash.id)&&$("#personalIncomeLedger").innerText.includes("290,000"),"delete refreshes same income record");
  window.KakeiboPersonalFinance.renderIncomeAnalysis(["2027-01"]);
- assert($("#personalIncomeAnalysis").innerText.includes("10,000")&&$("#personalIncomeAnalysis").innerText.includes("収入が未登録"),"January reimbursement does not become ordinary income");
+ const januaryCash=Object.fromEntries([...$("#personalIncomeAnalysis").querySelectorAll(".pf-cash-value")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));
+ assert(januaryCash["収入（入金額）"]==="¥0"&&januaryCash["活動費等の精算入金"]==="¥10,000","January reimbursement does not become ordinary income");
+ assert(!$("#personalIncomeAnalysis").innerText.includes("収入が未登録のため")&&!$("#personalIncomeAnalysis").innerText.includes("口座残高の増減とは異なります"),"Income analysis explanatory notes removed");
 
  tab("business");set("pfBusinessMonth","2026-12");assert($("#personalFinance").innerText.includes("6,000")&&$("#personalFinance").innerText.includes("消耗品費"),"business expense monthly amount and category");expand("毎月の予定");action("recurring");
  set("rType","expense");set("rTitle","TEST 電気");set("rStart","2026-12");set("rAmount",8000);set("rRestTax","private");
