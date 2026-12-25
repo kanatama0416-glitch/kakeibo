@@ -92,6 +92,12 @@ html.personal-ledger {
 .personal-ledger .topbar {background:var(--bg);padding:20px var(--gutter) 14px;gap:8px}
 .personal-ledger .eyebrow {color:var(--green);letter-spacing:.2em;font-size:10px}
 .personal-ledger .topbar h1 {font-size:clamp(17px,4.6vw,23px)}
+/* The rule list already has an Add button opening the same dialog. */
+.personal-ledger #merchantSettingsButton {display:none}
+/* The header month controls the home and transaction lists only. */
+.personal-ledger .app-shell:is([data-current-screen="analysis"], [data-current-screen="money"], [data-current-screen="settings"]) #monthSelect {
+  display:none;
+}
 .personal-ledger .month-pill {color:var(--text);box-shadow:none;border:1px solid var(--line);border-radius:14px;font-size:14px;min-height:44px}
 .personal-ledger main {padding:8px var(--gutter) 24px}
 .personal-ledger #testModeBanner {margin:0 var(--gutter) 8px;background:transparent;border:0;border-left:3px solid #b6a4ec;color:var(--muted);border-radius:0;padding:2px 9px;font-size:11px}
