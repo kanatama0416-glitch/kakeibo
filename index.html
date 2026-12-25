@@ -379,7 +379,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
 .personal-simple-type[data-personal-type="活動経費"]{color:#75518b;background:#efe5f5}
 .personal-simple-type[data-personal-type="事業経費"]{color:#426b58;background:#e9f2ec}
 </style>
-  <link rel="stylesheet" href="./personal-ui.css?v=20261226-DUSK1">
+  <link rel="stylesheet" href="./personal-ui.css?v=20261226-CHART1">
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -1238,6 +1238,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261226-DUSK1"></script>
+  <script src="./boot.js?v=20261226-CHART1"></script>
 </body>
 </html>
