@@ -127,3 +127,95 @@ html.personal-ledger #personalFinance .pf-budget-item-track i.is-over {backgroun
   html.personal-ledger #allTransactions .personal-day-items .transaction-row.personal-simple-tx {padding:11px 10px;}
   html.personal-ledger #personalFinance .pf-budget-hero {padding:14px;}
 }
+
+/* 夕暮れの家計簿。個人用画面だけに適用する。 */
+html.personal-ledger {
+  --bg:#f6f5fa; --text:#29243e; --muted:#69657e; --line:#e6e3ef;
+  --personal-ink:var(--text); --personal-border:var(--line);
+  --green:#5945a0; --green-soft:#ece8ff;
+  --shadow:0 4px 16px #39255808; --radius:20px;
+  --gutter:clamp(14px,4vw,24px);
+}
+.personal-ledger body {font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.personal-ledger .app-shell {width:min(100%,640px);padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.personal-ledger .topbar {background:var(--bg);padding:20px var(--gutter) 14px;gap:8px}
+.personal-ledger .eyebrow {color:var(--green);letter-spacing:.2em;font-size:10px}
+.personal-ledger .topbar h1 {font-size:clamp(17px,4.6vw,23px)}
+.personal-ledger .month-pill {color:var(--text);box-shadow:none;border:1px solid var(--line);border-radius:14px;font-size:14px;min-height:44px}
+.personal-ledger main {padding:8px var(--gutter) 24px}
+.personal-ledger #testModeBanner {margin:0 var(--gutter) 8px;background:transparent;border:0;border-left:3px solid #b6a4ec;color:var(--muted);border-radius:0;padding:2px 9px;font-size:11px}
+.personal-ledger :is(button,select,input,summary):focus-visible {outline:3px solid #9672ed;outline-offset:2px}
+html.personal-ledger [data-screen="home"] .settlement-card {
+  --inset:clamp(16px,5vw,28px);
+  background:url("./assets/dusk.svg") right top / auto 140px no-repeat,linear-gradient(115deg,#372d61,#604d91);
+  border:0;border-radius:24px;overflow:hidden;color:white;padding:0;box-shadow:0 8px 22px #38296819;
+}
+html.personal-ledger [data-screen="home"] .settlement-card-head {padding:22px var(--inset) 0}
+html.personal-ledger [data-screen="home"] #settlementTitle {color:#f3efff;font-size:14px}
+html.personal-ledger [data-screen="home"] #settlementAmount {
+  color:white;font:700 clamp(32px,9vw,44px)/1.2 "Segoe UI",sans-serif;
+  letter-spacing:-.035em;margin:5px var(--inset) 0;min-height:76px;max-width:68%;padding-bottom:12px;
+}
+html.personal-ledger [data-screen="home"] .home-coin-mascot {width:74px;height:74px;top:32px;right:2%;filter:drop-shadow(0 2px 1px #ffedcd80)}
+html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-home-lines {
+  margin:0;padding:17px 0;background:#fff;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:0;gap:0;
+}
+html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-stat {display:grid;gap:5px;justify-items:center;justify-content:stretch;text-align:center;padding:0 3px;min-width:0}
+html.personal-ledger #personalFinanceHomeNet .pf-stat+.pf-stat {border-left:1px solid var(--line)}
+html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-stat span {color:var(--muted)!important;font-size:12px;font-weight:650}
+html.personal-ledger #personalFinanceHomeNet .pf-stat span::before {content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dot,#8f78d6);margin-right:5px}
+.personal-ledger #personalFinanceHomeNet .pf-stat:nth-child(2){--dot:#40a88e}
+.personal-ledger #personalFinanceHomeNet .pf-stat:nth-child(3){--dot:#ec995d}
+html.personal-ledger [data-screen="home"] #personalFinanceHomeNet .pf-stat strong {color:var(--text)!important;font:700 clamp(15px,4.3vw,21px)/1.25 "Segoe UI",sans-serif;white-space:normal;min-width:0}
+html.personal-ledger .demo-guide {border:0;padding:0;margin:16px 0 0}
+html.personal-ledger .demo-guide-actions {gap:10px}
+html.personal-ledger .demo-guide-actions button {border-radius:15px;min-height:50px;padding:10px 6px}
+html.personal-ledger .demo-guide-actions .demo-home-add {background:var(--green);font-size:16px;box-shadow:0 4px 10px #5241971a}
+html.personal-ledger .demo-guide-actions .demo-home-secondary {color:var(--green);border-color:#ded8f0;min-height:48px}
+html.personal-ledger .demo-guide-actions button:hover {filter:brightness(.96)}
+.personal-ledger [data-screen="home"] .section-head {margin:20px 0 7px;gap:6px}
+.personal-ledger [data-screen="home"] .section-title {color:var(--text);margin:0;font-size:17px;letter-spacing:.02em}
+.personal-ledger .section-head .text-button {color:var(--green);padding:8px 2px;white-space:nowrap}
+.personal-ledger .section-head .text-button::after {content:" ›";font-size:16px}
+.personal-ledger [data-screen="home"] :is(.chart-card,#recentTransactions) {background:white;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0;min-width:0}
+.personal-ledger [data-screen="home"] .chart-card {padding:20px}
+.personal-ledger #homeCategoryBars {gap:16px}
+.personal-ledger .category-bar-head span {color:var(--text);font-size:13px;white-space:normal}
+.personal-ledger .category-bar-head strong {font:700 15px "Segoe UI",sans-serif}
+.personal-ledger .category-bar-track {height:7px;background:#f1eff6}
+.personal-ledger #recentTransactions {gap:0;padding:0 18px;align-content:start}
+html.personal-ledger #recentTransactions .transaction-row.personal-simple-tx {border:0;background:white;border-radius:0;box-shadow:none;padding:14px 0;margin:0;gap:4px 8px}
+html.personal-ledger #recentTransactions .personal-simple-tx+.personal-simple-tx {border-top:1px solid var(--line)}
+.personal-ledger #recentTransactions .personal-simple-title {font-size:15px;color:var(--text)}
+.personal-ledger #recentTransactions .personal-simple-amount {font:700 17px "Segoe UI",sans-serif;color:var(--text)}
+.personal-ledger #recentTransactions .personal-simple-type {background:var(--green-soft);color:var(--green);font-size:11px}
+.personal-ledger #recentTransactions .personal-simple-meta {font-size:12px;color:var(--muted)}
+.personal-ledger .bottom-nav {width:min(100%,640px);box-shadow:0 -5px 20px #2a184609;border-color:var(--line)}
+.personal-ledger .nav-item small {font-size:11px;color:var(--muted)}
+.personal-ledger .nav-item.active small {color:var(--green)}
+.personal-ledger .nav-item.active .mascot-icon {background-color:var(--green-soft)}
+html.personal-ledger :is(.demo-period-presets,.demo-period-nav) button {border-radius:12px;color:var(--green);background:var(--green-soft)}
+html.personal-ledger .demo-period-presets button[aria-pressed=true] {background:var(--green);color:white}
+@media(max-width:799px){
+  html.personal-ledger [data-screen="home"] .settlement-card {background-size:auto 140px,cover;background-position:right -24px top,center}
+  html.personal-ledger [data-screen="home"] .settlement-card::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#403366 32%,transparent 76%);pointer-events:none}
+  html.personal-ledger [data-screen="home"] :is(.settlement-card-head,#personalFinanceHomeNet){position:relative}
+}
+@media(min-width:800px){
+  .personal-ledger .app-shell:has([data-screen="home"].active) {width:min(100%,1080px)}
+  .personal-ledger [data-screen="home"].active {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+  .personal-ledger [data-screen="home"]>* {grid-column:1/-1}
+  .personal-ledger [data-screen="home"] .section-head:has(#usageTitle) {grid-area:3/1}
+  .personal-ledger [data-screen="home"] .chart-card {grid-area:4/1}
+  .personal-ledger [data-screen="home"] .section-head:has(#monthlySpendingTitle) {grid-area:3/2}
+  .personal-ledger [data-screen="home"] #recentTransactions {grid-area:4/2}
+  html.personal-ledger .demo-guide-actions {grid-template-columns:1.2fr 1fr 1fr;gap:16px}
+  html.personal-ledger .demo-guide-actions .demo-home-add {grid-column:auto}
+  html.personal-ledger .demo-guide-actions .demo-home-secondary span {font-size:15px}
+  html.personal-ledger [data-screen="home"] .settlement-card {background-size:auto 184px,cover;background-position:right top,center}
+  html.personal-ledger [data-screen="home"] .settlement-card-head {padding-top:32px}
+  html.personal-ledger [data-screen="home"] #settlementAmount {min-height:110px;font-size:52px}
+  html.personal-ledger [data-screen="home"] .home-coin-mascot {width:112px;height:112px;top:36px;right:5%}
+  .personal-ledger .bottom-nav {border:1px solid var(--line);border-radius:24px;bottom:12px;box-shadow:0 6px 32px #2f234829}
+  .personal-ledger #homeCategoryBars {gap:20px}
+}
