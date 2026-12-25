@@ -2435,43 +2435,16 @@
     }).join("");
     document.getElementById("personalAnalysisDetailsEmpty").classList.toggle("hidden", results.length > 0);
     function drawDonut(category) {
-      var chart = document.getElementById("personalAnalysisDonut");
-      var positive = results.filter(function (r) { return r.total > 0; });
-      var note = results.some(function (r) { return r.total < 0; })
-        ? '<p class="personal-donut-note">割合はプラスの費目合計を基準に表示（返金は支出合計に反映）</p>' : "";
-      if (!positive.length) {
-        chart.innerHTML = '<p class="personal-donut-note">割合を表示できる支出がありません。</p>' + note;
-        return;
-      }
-      // Keep the selected expense visible even when it falls outside the top three.
-      var selected = positive.find(function (r) { return r.category === category; });
-      var visible = positive.slice(0, 3);
-      if (selected && !visible.includes(selected)) visible[2] = selected;
-      var rest = positive.filter(function (r) { return !visible.includes(r); });
-      if (rest.length === 1) visible.push(rest[0]);
-      if (rest.length > 1) visible.push({
-        category: "ほか" + rest.length + "費目", grouped: true,
-        total: rest.reduce(function (sum, r) { return sum + r.total; }, 0)
-      });
-      var offset = 0, legend = "";
-      var segments = visible.map(function (r) {
-        var pct = r.total / positiveTotal * 100;
-        var color = r.grouped ? "#c4c7d6" : colorMap[r.category];
-        var gap = visible.length > 1 ? Math.min(0.55, pct / 6) : 0;
-        var arc = '<circle cx="100" cy="100" r="82" fill="none" stroke="' + color +
-          '" stroke-width="32" pathLength="100" stroke-dasharray="' + (pct-gap) +
-          ' 100" stroke-dashoffset="' + (-offset) + '" transform="rotate(-90 100 100)"/>';
-        offset += pct;
-        legend += '<li' + (selected === r ? ' class="is-selected"' : '') +
-          '><i style="background:' + color + '"></i><span>' + escapeHtml(r.category) +
-          '</span><b>' + pct.toFixed(1) + '%</b></li>';
-        return arc;
+      var offset=0;
+      var segments=results.map(function(r){
+        var p=positiveTotal?Math.max(0,r.total)/positiveTotal*100:0;
+        if(!p)return "";
+        var circle='<circle cx="100" cy="100" r="76" fill="none" stroke="'+colorMap[r.category]+'" stroke-width="22" pathLength="100" stroke-dasharray="'+p+' '+(100-p)+'" stroke-dashoffset="'+(-offset)+'" transform="rotate(-90 100 100)" opacity="'+(!category||category===r.category?1:.22)+'"/>';
+        offset+=p;
+        return circle;
       }).join("");
-      var focus = selected || positive[0];
-      chart.innerHTML = '<div class="personal-donut-ring" aria-hidden="true"><svg viewBox="0 0 200 200">' +
-        segments + '</svg><div class="personal-donut-center"><span>' + escapeHtml(focus.category) +
-        '</span><strong>' + (focus.total / positiveTotal * 100).toFixed(1) +
-        '%</strong></div></div><ul class="share-legend">' + legend + '</ul>' + note;
+      var active=results.find(function(r){return r.category===category;});
+      document.getElementById("personalAnalysisDonut").innerHTML='<div class="personal-donut-ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="76" fill="none" stroke="#ebe5ef" stroke-width="22"/>'+segments+'</svg><div class="personal-donut-center"><span>'+escapeHtml(active?active.category:"支出内訳")+'</span>'+(active?'<strong>'+yen(active.total)+'</strong>':"")+'</div></div>'+(results.some(function(r){return r.total<0;})?'<p class="personal-donut-note">割合はプラスの費目合計を基準に表示（返金は支出合計に反映）</p>':'');
     }
     drawDonut(openNames.indexOf(state.analysisCategory)!==-1?state.analysisCategory:"");
     list.querySelectorAll("details").forEach(function(detail){
@@ -2533,7 +2506,7 @@
 
     var colorMap = categoryColorMap(categories);
     if (personalMode) {
-      var palette=["#6045ac","#13877c","#e28a32","#cc9555","#c17f8c","#59869d","#808da4","#a38b58","#a16fa3","#78947f","#8583b5","#bf8265","#5d9a9e","#969097"];
+      var palette=["#80659c","#a28ab9","#648f7b","#cc9555","#c17f8c","#59869d","#808da4","#a38b58","#a16fa3","#78947f","#8583b5","#bf8265","#5d9a9e","#969097"];
       categories.forEach(function(name,i){colorMap[name]=palette[i%palette.length];});
       preparePersonalAnalysisLayout(rows.filter(function(row){return Object.keys(row.totals).length>0;}).length);
     }

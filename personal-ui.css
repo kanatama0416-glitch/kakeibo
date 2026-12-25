@@ -45,63 +45,6 @@ html.personal-ledger #allTransactions .personal-simple-type[data-personal-type="
 html.personal-ledger #allTransactions .personal-simple-type[data-personal-type="事業経費"] {color:var(--personal-green);}
 html.personal-ledger #allTransactions .personal-simple-type[data-personal-type="事業経費"]::before {background:#60a184;}
 
-/* Period total, then a compact chart with directly labelled shares. */
-html.personal-ledger [data-screen="analysis"] .analysis-summary-card {
-  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
-  gap:12px 8px; text-align:left; padding:16px; border:1px solid var(--personal-border);
-  border-radius:18px; background:white; box-shadow:none; min-height:0;
-}
-html.personal-ledger [data-screen="analysis"] #analysisRangeLabel {
-  color:var(--personal-muted); font-size:14px; white-space:normal;
-}
-html.personal-ledger [data-screen="analysis"] #analysisRangeTotal {
-  color:var(--text); font:700 clamp(23px,6vw,30px)/1.2 "Segoe UI",sans-serif;
-  margin:0 0 0 auto; min-width:0; white-space:normal; overflow-wrap:anywhere;
-}
-html.personal-ledger [data-screen="analysis"] #personalAnalysisDonut {
-  display:grid; grid-template-columns:minmax(0,40%) minmax(0,1fr); gap:12px 6%;
-  flex:1 0 100%; align-items:center; margin:0; max-width:none; min-width:0;
-  border-top:1px solid var(--line); padding-top:14px;
-}
-html.personal-ledger #personalAnalysisDonut .personal-donut-ring {max-width:168px;justify-self:center}
-html.personal-ledger #personalAnalysisDonut .personal-donut-center {padding:0;gap:2px;color:var(--text)}
-html.personal-ledger #personalAnalysisDonut .personal-donut-center span {
-  font-size:13px;max-width:58%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
-}
-html.personal-ledger #personalAnalysisDonut .personal-donut-center strong {font:700 clamp(15px,4.5vw,22px) "Segoe UI",sans-serif;color:var(--text)}
-html.personal-ledger #personalAnalysisDonut .personal-donut-note {grid-column:1/-1;font-size:12px!important}
-.personal-ledger .share-legend {padding:0;margin:0;display:grid;gap:10px;list-style:none}
-.personal-ledger .share-legend li {display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:7px;font-size:14px;color:var(--text)}
-.personal-ledger .share-legend li span {font-size:clamp(13px,3.7vw,15px);font-weight:650;color:inherit}
-.personal-ledger .share-legend i {height:10px;border-radius:3px}
-.personal-ledger .share-legend b {font:700 15px "Segoe UI",sans-serif}
-.personal-ledger .share-legend .is-selected {font-weight:800;color:var(--green)}
-html.personal-ledger #personalAnalysisDetailsList {
-  display:grid; gap:0; background:#fff; border:1px solid var(--personal-border);
-  border-radius:15px; overflow:hidden;
-}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-accordion,
-html.personal-ledger #personalAnalysisDetailsList .personal-category-accordion:last-child {
-  border:0; border-bottom:1px solid #eee9f0; border-radius:0; background:#fff; overflow:hidden;
-}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-accordion:last-child {border-bottom:0;}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-summary {
-  grid-template-columns:10px minmax(0,1fr) auto 16px;
-  gap:5px 9px; padding:12px 13px; min-height:66px;
-}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-dot {
-  width:9px; height:9px; border-radius:2px; background:var(--category-color);
-}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-summary > strong {font-size:14px; line-height:1.35; color:var(--personal-ink);}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-value { flex-direction:row; align-items:baseline; gap:7px; }
-html.personal-ledger #personalAnalysisDetailsList .personal-category-value>b {font-size:15px; color:var(--personal-ink);}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-percent {font-size:13px!important; min-width:44px; text-align:right; color:var(--personal-muted);}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-chevron { width:16px; height:16px; background:transparent; }
-html.personal-ledger #personalAnalysisDetailsList .personal-category-track {grid-column:2/4; height:8px; border-radius:3px; background:#f0ebf3; overflow:hidden;}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-track i {display:block; height:100%; border-radius:3px;}
-html.personal-ledger #personalAnalysisDetailsList .personal-category-body {background:#f8f5fa;border-top:1px solid #eee9f0;}
-html.personal-ledger #personalAnalysisDetailsList .personal-merchant-card {box-shadow:none;}
-
 /* Business tab: the same ledger calculations shown as budget and reimbursement cards. */
 html.personal-ledger #personalFinance .pf-budget-hero {
   padding:18px; gap:7px; background:var(--personal-plum); color:#fff;
@@ -132,8 +75,6 @@ html.personal-ledger #personalFinance .pf-budget-item-track {height:6px; backgro
 html.personal-ledger #personalFinance .pf-budget-item-track i {display:block; height:100%; border-radius:4px; background:#8d70a8;}
 html.personal-ledger #personalFinance .pf-budget-item-track i.is-over {background:#b85a4b;}
 @media(max-width:350px){
-  html.personal-ledger [data-screen="analysis"] .analysis-summary-card {padding:12px;}
-  html.personal-ledger #personalAnalysisDetailsList .personal-category-value {flex-direction:column; align-items:flex-end; gap:1px;}
   html.personal-ledger #allTransactions .personal-day-items .transaction-row.personal-simple-tx {padding:11px 10px;}
   html.personal-ledger #personalFinance .pf-budget-hero {padding:14px;}
 }
