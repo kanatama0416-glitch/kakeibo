@@ -46,7 +46,7 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  const els=[];
  const el=()=>({id:"",innerHTML:"",textContent:"",open:false,tagName:"DIV",events:{},appendChild(x){els.push(x)},addEventListener(k,f){this.events[k]=f}});
  const money=el(),label=el(),home=el(),ledger=el(),analysis=el();home.id="personalFinanceHomeNet";ledger.id="personalIncomeLedger";analysis.id="personalIncomeAnalysis";els.push(ledger,analysis);
- const rs=[{id:"tx:1",kind:"transaction",transaction_id:1,payload:{parts:[part("a",50000,{activity:"advance",tax:"advance",expected:50000})]},updated_at:"2026-12-01T00:00:00Z"},{id:"advance",kind:"income",payload:{type:"advance",title:"TEST 立替金回収",date:"2026-12-03",cashAmount:30000,amount:30000}}];
+ const rs=[{id:"tx:1",kind:"transaction",transaction_id:1,payload:{parts:[part("a",50000,{activity:"advance",tax:"advance",expected:50000})]},updated_at:"2026-12-01T00:00:00Z"},{id:"advance",kind:"income",payload:{type:"advance",title:"TEST 立替金回収",date:"2026-12-03",cashAmount:30000,amount:30000}},{id:"fixed-rent",kind:"recurring",payload:{type:"activityFixed",title:"TEST固定家賃",activityCategory:"TEST固定家賃",amount:60000,start:"2020-01"}}];
  const document={dispatchEvent(){},createElement:()=>el(),querySelector:s=>s.includes("data-screen")?money:label,body:el(),getElementById:s=>s===home.id?home:els.find(x=>x.id===s)};
  const db={hasPersonalUnlock:()=>true,client:{from:table=>{assert.equal(table,"personal_finance_records");return {select:()=>({order:()=>({range:async()=>({data:rs})})})}}}};
  const window={KAKEIBO_PERSONAL_MODE:true,PersonalBusinessCore:C,kakeiboDb:db};
@@ -60,7 +60,9 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  }
  assert.ok(home.innerHTML.includes("50,000"));assert.equal(label.textContent,"事業管理");
  await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:"activity"}})}});
- assert.ok(root.innerHTML.includes("活動経費の明細"));assert.ok(!root.innerHTML.includes("まだ返ってきていないお金"));assert.ok(!root.innerHTML.includes("pfActivityFilter"));
+ assert.ok(root.innerHTML.includes("活動経費の明細"));
+ assert.ok(root.innerHTML.includes("うち毎月の固定請求額")&&root.innerHTML.includes("TEST固定家賃")&&root.innerHTML.includes("60,000"));
+ assert.ok(!home.innerHTML.includes("60,000"),"planned claim must not change actual spending");assert.ok(!root.innerHTML.includes("まだ返ってきていないお金"));assert.ok(!root.innerHTML.includes("pfActivityFilter"));
  assert.ok(ledger.innerHTML.includes("TEST 立替金回収")&&ledger.innerHTML.includes("立替金")&&ledger.innerHTML.includes("30,000"));
  window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12"]);assert.ok(analysis.innerHTML.includes("立替金・精算入金")&&analysis.innerHTML.includes("30,000"));
  await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:"income"}})}});
@@ -97,4 +99,21 @@ test("standalone advance repayment is cash but not ordinary or taxable income",(
  assert.equal(C.cashSummary(txs,reclassified,"2026-12").income,280000);
  assert.equal(C.cashSummary(txs,reclassified,"2026-12").reimbursements,0);
  assert.equal(C.cashSummary(txs,reclassified,"2026-12").balance,250000);
+});
+
+test("fixed activity claims repeat monthly and only supplement activity amounts",()=>{
+ const fixed=(id,title,amount,start,end="")=>({id,kind:"recurring",payload:{type:"activityFixed",title,activityCategory:title,amount,start,end}});
+ const records=[fixed("rent","Rent",60000,"2026-11"),fixed("car","Car",30000,"2026-11"),fixed("phone","Phone",2000,"2026-11"),fixed("pc","PC",5000,"2026-11"),fixed("one","One",100,"2027-02","2027-02")];
+ const txs=[t(1,"2026-12-01",70000),t(2,"2026-12-02",60000,"shared")];
+ records.push(tx(1,[part("r",70000,{activity:"review",tax:"review",expected:40000,activityCategory:"Rent",purpose:"activity"})]));
+ const xs=C.entries(txs,records);
+ assert.equal(C.fixedActivityClaims(records,xs,"2026-10","2026-10").length,0);
+ const dec=C.fixedActivityClaims(records,xs,"2026-12","2026-12");
+ assert.equal(dec.length,4);assert.equal(C.sum(dec,x=>x.amount),97000);assert.equal(C.sum(dec,x=>x.remaining),57000);
+ assert.equal(dec.find(x=>x.category==="Rent").matched,40000);
+ assert.equal(C.sum(C.fixedActivityClaims(records,xs,"2027-01","2027-01"),x=>x.remaining),97000);
+ const feb=C.fixedActivityClaims(records,xs,"2027-02","2027-02");assert.ok(feb.every(x=>x.date==="2027-02-28"));assert.equal(C.sum(feb,x=>x.amount),97100);
+ assert.equal(C.sum(C.fixedActivityClaims(records,xs,"2027-03","2027-03"),x=>x.amount),97000);
+ assert.equal(C.cashSummary(txs,records,"2026-12").expense,70000);
+ assert.equal(C.annual(xs,records,2026).expense,0);
 });
