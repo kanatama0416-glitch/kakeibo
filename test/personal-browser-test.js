@@ -63,14 +63,15 @@ try{
  assert($("#personalFinance").innerText.includes("294,000"),"annual profit after allocation");
  window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12","2027-01"]);
  assert($("#personalIncomeLedger").innerText.includes("290,000"),"existing tax income appears in ordinary ledger at net amount");
- assert($("#personalIncomeAnalysis").innerText.includes("243,000"),"monthly cash difference counts 290k income + 30k reimbursements - 77k expenses");
+ assert($("#personalFinanceHomeCash .pf-home-cash-hero strong").textContent==="+¥233,000","home cash difference counts December income and reimbursement once");
+ assert($("#personalIncomeAnalysis [data-cash-month='2026-12']").innerText.includes("233,000")&&$("#personalIncomeAnalysis [data-cash-month='2027-01']").innerText.includes("10,000"),"analysis compares December and January separately");
  click('#personalIncomeLedger [data-pf-action="cash-income"]:not([data-id])');
  set("iTitle","TEST 入金だけ");set("iDate","2026-12-12");set("iCash",25000);
  await save("cash-only registration");
  const cash=window.fixtureRecords.find(r=>r.kind==="income"&&r.payload.title==="TEST 入金だけ");
  assert(cash&&cash.payload.grossUnknown&&cash.payload.amount===0&&cash.payload.cashAmount===25000,"cash-only entry stores no invented gross amount");
  assert($("#personalIncomeLedger").innerText.includes("315,000"),"income immediately refreshed");
- assert($("#personalIncomeAnalysis").innerText.includes("268,000"),"analysis immediately refreshed");
+ assert($("#personalFinanceHomeCash .pf-home-cash-hero strong").textContent==="+¥258,000"&&$("#personalIncomeAnalysis [data-cash-month='2026-12']").innerText.includes("258,000"),"home and analysis immediately refreshed");
  click('#personalIncomeLedger [data-id="'+cash.id+'"]');
  set("iCash",30000);await save("edit cash income");
  assert(window.fixtureRecords.filter(r=>r.kind==="income").length===2&&$("#personalIncomeLedger").innerText.includes("320,000"),"edit replaces rather than duplicates");
@@ -88,17 +89,22 @@ try{
  const advance=window.fixtureRecords.find(r=>r.kind==="income"&&r.payload.type==="advance");
  assert(advance&&advance.payload.cashAmount===13000&&advance.payload.withholding===0&&!advance.payload.grossUnknown,"standalone advance record saved");
  assert($("#personalIncomeLedger").innerText.includes("立替金")&&$("#personalIncomeLedger").innerText.includes("303,000"),"advance listed within income deposits");
- function cashValues(){return Object.fromEntries([...$("#personalIncomeAnalysis").querySelectorAll(".pf-cash-value")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));}
+ function cashValues(){const values=Object.fromEntries([...$("#personalFinanceHomeCash").querySelectorAll(".pf-cash-value")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));values["収支差額"]=$("#personalFinanceHomeCash .pf-home-cash-hero strong").textContent.replace(/^\+/,"");return values;}
+ assert($("#personalIncomeAnalysis").hidden&&$("#personalIncomeAnalysis").innerHTML==="","single-month analysis does not duplicate home summary");
  assert(cashValues()["収入（入金額）"]==="¥290,000"&&cashValues()["立替金・精算入金"]==="¥33,000"&&cashValues()["収支差額"]==="¥246,000","advance affects cash difference once, not ordinary income");
  click('#personalIncomeLedger [data-id="'+advance.id+'"]');assert($("#iType").value==="advance","advance classification persists on edit");set("iCash",14000);await save("edit advance");
  assert(cashValues()["立替金・精算入金"]==="¥34,000"&&window.fixtureRecords.filter(r=>r.payload.type==="advance"&&r.kind==="income").length===1,"editing replaces advance without duplicates");
  tab("income");set("pfCalendar","2026");assert(!$("#personalFinance").innerText.includes("TEST 活動経費回収"),"advance excluded from taxable revenue list");
  click('#personalIncomeLedger [data-id="'+advance.id+'"]');click('#personalFinanceDialog [data-remove]');await until(()=>!$("#personalFinanceDialog").open,"delete advance");
  assert(!window.fixtureRecords.some(r=>r.id===advance.id)&&cashValues()["立替金・精算入金"]==="¥20,000","delete advance refreshes cash analysis");
- window.KakeiboPersonalFinance.renderIncomeAnalysis(["2027-01"]);
- const januaryCash=Object.fromEntries([...$("#personalIncomeAnalysis").querySelectorAll(".pf-cash-value")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));
+ window.KakeiboPersonalFinance.setTransactions(window.fixtureTransactions,"2027-01");
+ const januaryCash=cashValues();
  assert(januaryCash["収入（入金額）"]==="¥0"&&januaryCash["立替金・精算入金"]==="¥10,000","January reimbursement does not become ordinary income");
- assert(!$("#personalIncomeAnalysis").innerText.includes("収入が未登録のため")&&!$("#personalIncomeAnalysis").innerText.includes("口座残高の増減とは異なります"),"Income analysis explanatory notes removed");
+ assert($("#personalIncomeAnalysis").hidden&&cashValues()["収支差額"]==="¥10,000","January home summary follows selected month");
+ window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12","2027-01"]);
+ assert(!$("#personalIncomeAnalysis").hidden&&$("#personalIncomeAnalysis [data-cash-month='2027-01']").innerText.includes("10,000"),"multi-month comparison visible again");
+ window.KakeiboPersonalFinance.setTransactions(window.fixtureTransactions,"2026-12");
+ assert(!$("#personalFinanceHomeCash").innerText.includes("収入が未登録のため")&&!$("#personalIncomeAnalysis").innerText.includes("口座残高の増減とは異なります"),"Unnecessary explanatory notes not restored");
 
  tab("business");set("pfBusinessMonth","2026-12");assert($("#personalFinance").innerText.includes("6,000")&&$("#personalFinance").innerText.includes("消耗品費"),"business expense monthly amount and category");expand("毎月の予定");action("recurring");
  set("rType","expense");set("rTitle","TEST 電気");set("rStart","2026-12");set("rAmount",8000);set("rRestTax","private");

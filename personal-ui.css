@@ -353,3 +353,24 @@ html.personal-ledger .demo-period-presets button[aria-pressed=true] {background:
   html.personal-ledger #allTransactions .personal-simple-meta { grid-area: meta; }
   html.personal-ledger #allTransactions .personal-simple-type { grid-area: type; }
 }
+
+
+/* Personal ledger: monthly overview on Home, comparison only in Analysis. */
+html.personal-ledger [data-screen="home"] .settlement-card:has(#personalFinanceHomeCash) #settlementAmount {display:none}
+html.personal-ledger #personalFinanceHomeCash {position:relative;z-index:1}
+html.personal-ledger #personalFinanceHomeCash .pf-home-cash-hero {display:grid;gap:5px;padding:9px var(--inset) 20px;max-width:76%;min-height:88px}
+html.personal-ledger #personalFinanceHomeCash .pf-home-cash-hero span {color:#f3efff;font-size:13px;font-weight:600}
+html.personal-ledger #personalFinanceHomeCash .pf-home-cash-hero strong {color:#fff;font:700 clamp(26px,8vw,44px)/1.2 "Segoe UI",sans-serif;letter-spacing:-.035em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+html.personal-ledger #personalFinanceHomeCash .pf-home-cash-hero.is-positive strong {color:#d8f5e8}
+html.personal-ledger #personalFinanceHomeCash .pf-home-cash-hero.is-negative strong {color:#ffd6dc}
+html.personal-ledger #personalFinanceHomeCash .pf-home-cash-metrics {background:white;color:var(--text);padding:14px var(--inset) 6px;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.personal-ledger #personalFinanceHomeCash .pf-home-cash-metrics .pf-cash-value {padding:10px 12px}
+html.personal-ledger #personalFinanceHomeCash .pf-home-cash-metrics .pf-cash-value:last-child {grid-column:1/-1}
+html.personal-ledger #personalFinanceHomeCash .pf-home-cash-metrics .pf-cash-value strong {font-size:clamp(18px,5vw,24px)}
+html.personal-ledger #personalIncomeAnalysis[hidden] {display:none!important}
+@media(min-width:800px){
+  html.personal-ledger #personalFinanceHomeCash .pf-home-cash-hero {min-height:120px}
+  html.personal-ledger #personalFinanceHomeCash .pf-home-cash-hero strong {font-size:52px}
+  html.personal-ledger #personalFinanceHomeCash .pf-home-cash-metrics {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  html.personal-ledger #personalFinanceHomeCash .pf-home-cash-metrics .pf-cash-value:last-child {grid-column:auto}
+}

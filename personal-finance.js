@@ -63,16 +63,25 @@ function renderIncomeLedger(){
  el.innerHTML='<div class="pf-cash-card">'+heading("収入",add)+stat("入金済み "+count+"件",yen(total))+
    (rs.map(function(r){var v=p(r);return line(v.title,(v.date||v.accrualDate||"")+" ・ "+(v.date?"入金済":"未入金")+" ・ "+(incomeKinds[v.type]||"要確認"),v.date?"＋"+yen(C.incomeCash(v)):"未入金","cash-income",r.id);}).join("")||empty("この月の収入は未登録です。"))+'</div>';
 }
+function renderHomeCash(){
+ var el=document.getElementById("personalFinanceHomeCash");if(!el)return;
+ if(!loaded||!homeMonth){
+   el.innerHTML='<div class="pf-home-cash-hero"><span>収支差額</span><strong>—</strong></div><div class="pf-home-cash-metrics">'+empty(error||"収支を読み込み中…")+'</div>';return;
+ }
+ var a=C.cashSummary(txs,records,homeMonth);
+ el.innerHTML='<div class="pf-home-cash-hero '+(a.balance<0?"is-negative":"is-positive")+'"><span>収支差額</span><strong>'+e((a.balance>0?"+":"")+yen(a.balance))+'</strong></div>'+
+   '<div class="pf-home-cash-metrics pf-cash-grid">'+cashValue("収入（入金額）",a.income)+cashValue("支出（利用日）",a.expense)+cashValue("立替金・精算入金",a.reimbursements)+'</div>';
+}
 function renderIncomeAnalysis(months){
  if(Array.isArray(months))cashMonths=months.slice();
  var el=document.getElementById("personalIncomeAnalysis");if(!el)return;
- if(!loaded){el.innerHTML='<div class="pf-cash-card">'+heading("収支")+empty(error||"収入を読み込み中…")+'</div>';return;}
+ // A single month's overview belongs on Home. Analysis compares months.
+ el.hidden=cashMonths.length<2;
+ if(el.hidden){el.innerHTML="";return;}
+ if(!loaded){el.innerHTML='<div class="pf-cash-card">'+heading("月別収支の推移")+empty(error||"収支を読み込み中…")+'</div>';return;}
  var rows=cashMonths.map(function(m){return {month:m,totals:C.cashSummary(txs,records,m)};});
- var total={income:0,expense:0,reimbursements:0,balance:0,incomeCount:0};
- rows.forEach(function(row){Object.keys(total).forEach(function(k){total[k]+=row.totals[k];});});
- el.innerHTML='<div class="pf-cash-card">'+heading("収支（全支出）")+cashGrid(total)+
-   (rows.length>1?rows.map(function(row){return '<div class="pf-cash-month"><h4>'+e(row.month.replace("-","年")+"月")+'</h4>'+cashGrid(row.totals)+(row.totals.incomeCount?"":empty("収入未登録"))+'</div>';}).join(""):"")+
-   '</div>';
+ el.innerHTML='<div class="pf-cash-card">'+heading("月別収支の推移")+
+   rows.map(function(row){return '<div class="pf-cash-month" data-cash-month="'+e(row.month)+'"><h4>'+e(row.month.replace("-","年")+"月")+'</h4>'+cashGrid(row.totals)+'</div>';}).join("")+'</div>';
 }
 async function openCashIncome(k){
  if(navigator.onLine===false){alert("収入の登録・編集はオンラインで利用できます。");return;}
@@ -87,7 +96,7 @@ function reviewRows(xs){return txs.filter(eligible).filter(function(t){var z=ent
 function syncHome(xs){
  var el=document.getElementById("personalFinanceHomeNet");if(!el)return;
  var title=document.getElementById("settlementTitle");
- if(title&&homeMonth)title.textContent=Number(homeMonth.slice(5,7))+"月の支出合計";
+ if(title&&homeMonth)title.textContent=Number(homeMonth.slice(5,7))+"月の収支";
  if(!loaded||!homeMonth){el.innerHTML='<div class="pf-home-lines">'+stat("活動経費","—")+stat("事業経費","—")+stat("生活費","—")+'</div>';return;}
  var list=txs.filter(eligible).filter(function(t){return String(t.date||"").slice(0,7)===homeMonth;});
  var gross=sum(list,function(t){return t.amount;}), activityTotal=0,businessTotal=0;
@@ -100,7 +109,7 @@ function syncHome(xs){
  el.innerHTML='<div class="pf-home-lines">'+stat("活動経費",yen(activityTotal))+stat("事業経費",yen(businessTotal))+stat("生活費",yen(gross-activityTotal-businessTotal))+'</div>';
 }
 function render(){
- var xs=entries();entryIndex=new Map();xs.forEach(function(x){var k=String(x.t.id);if(!entryIndex.has(k))entryIndex.set(k,[]);entryIndex.get(k).push(x);});syncHome(xs);renderIncomeLedger();renderIncomeAnalysis();if(dialog.open)return;
+ var xs=entries();entryIndex=new Map();xs.forEach(function(x){var k=String(x.t.id);if(!entryIndex.has(k))entryIndex.set(k,[]);entryIndex.get(k).push(x);});syncHome(xs);renderHomeCash();renderIncomeLedger();renderIncomeAnalysis();if(dialog.open)return;
  if(lastRendered&&root.querySelectorAll)disclosureState[lastRendered]=new Set(Array.from(root.querySelectorAll("details[data-section][open]")).map(function(d){return d.dataset.section;}));
  var title='<div class="pf-heading"><h2>事業管理</h2></div>';
  if(!loaded){root.innerHTML=title+empty(error||"読み込み中…")+(error?btn("reload","再読み込み"):"");return;}
@@ -710,5 +719,5 @@ root.addEventListener("click",async function(ev){
 root.addEventListener("change",function(ev){var k=ev.target.id;if(k==="pfFiscal"){fiscal=n(ev.target.value);month="";}else if(k==="pfActivityMonth")month=ev.target.value;else if(k==="pfExportFiscal"){fiscal=n(ev.target.value);month="";}else if(k==="pfCalendar")cal=n(ev.target.value);else if(k==="pfPlanMonth")planMonth=ev.target.value;else if(k==="pfBusinessMonth"){if(!/^\d{4}-\d{2}$/.test(ev.target.value))return;businessMonth=ev.target.value;}else return;render();});
 root.addEventListener("input",function(ev){if(ev.target.id==="pfDocSearch"){docQuery=ev.target.value;document.getElementById("pfDocList").innerHTML=docList();}});
 dialog.addEventListener("close",function(){render();if(loaded)applyRules();if(window.KakeiboApp&&window.KakeiboApp.refreshPersonalData)window.KakeiboApp.refreshPersonalData();});
-window.KakeiboPersonalFinance={renderIncomeAnalysis:renderIncomeAnalysis,incomeMonths:function(){return ofKind("income").map(function(r){var v=p(r),d=v.date||v.accrualDate||"";return year(d)?d.slice(0,7):"";}).filter(Boolean);},openEditPurpose:openEditPurpose,prepareEditPurpose:prepareEditPurpose,saveEditPurpose:saveEditPurpose,prepareManualPurpose:prepareManualPurpose,saveManualPurpose:saveManualPurpose,prepareReceipt:prepareReceipt,saveReceipt:saveReceipt,openReceiptEditor:openReceiptEditor,expenseTypeLabel:function(t){if(!loaded)return "確認中";var ps=C.parts(t,p(txRecord(t)));if(!ps.length)return "生活費";if(sum(ps,function(v){return v.amount;})!==n(t.amount))return "未分類";var labels=new Set();ps.forEach(function(v){if(v.purpose==="advance"){labels.add("立替金");return;}var a=Math.abs(n(v.amount)),act=v.activity&&v.activity!=="none"?Math.min(a,Math.abs(n(v.expected))):0,biz=v.tax==="business"?Math.min(a,Math.abs(Math.round(a*(v.percent==null?100:n(v.percent))/100))):0;if(act>0||v.activity&&v.activity!=="none"&&!a)labels.add("活動経費");if(biz>act)labels.add("事業経費");if(a>Math.max(act,biz)||!a&&!labels.size)labels.add("生活費");});return ["活動経費","事業経費","生活費","立替金"].filter(function(k){return labels.has(k);}).join("・")||"生活費";},analysisBusinessAmount:function(t){var ps=C.parts(t,p(txRecord(t)));if(!ps.length||sum(ps,function(v){return v.amount;})!==n(t.amount))return 0;return sum(ps,function(v){var a=n(v.amount), b=v.tax==="business"?Math.round(a*(v.percent==null?100:n(v.percent))/100):0, act=v.purpose!=="advance"&&v.activity&&v.activity!=="none"?Math.min(Math.abs(a),Math.abs(n(v.expected)))*Math.sign(a):0;return Math.sign(a)*Math.max(Math.abs(b),Math.abs(act));});},setTransactions:function(list,m,cats){categories=cats||categories;txs=(list||[]).filter(function(t){return t.scope==="mine";});homeMonth=m||"";if(loaded){render();applyRules();}else if(window.kakeiboDb.hasPersonalUnlock())load();},show:function(){render();return load();},edit:async function(id){if(!loaded)await load();if(loaded)editTx(id);else alert(error||"読み込み未完了");},reset:function(){epoch++;txs=[];records=[];tab="activity";businessMonth=todayMonth();disclosureState={};lastRendered="";var notice=document.getElementById("pfSavedNotice");if(notice){notice.textContent="";notice.hidden=true;}loaded=false;loading=null;error="";homeMonth="";cashMonths=[];if(dialog.open)dialog.close();root.innerHTML="";var ledger=document.getElementById("personalIncomeLedger"),analysis=document.getElementById("personalIncomeAnalysis");if(ledger)ledger.innerHTML="";if(analysis)analysis.innerHTML="";}};
+window.KakeiboPersonalFinance={renderIncomeAnalysis:renderIncomeAnalysis,incomeMonths:function(){return ofKind("income").map(function(r){var v=p(r),d=v.date||v.accrualDate||"";return year(d)?d.slice(0,7):"";}).filter(Boolean);},openEditPurpose:openEditPurpose,prepareEditPurpose:prepareEditPurpose,saveEditPurpose:saveEditPurpose,prepareManualPurpose:prepareManualPurpose,saveManualPurpose:saveManualPurpose,prepareReceipt:prepareReceipt,saveReceipt:saveReceipt,openReceiptEditor:openReceiptEditor,expenseTypeLabel:function(t){if(!loaded)return "確認中";var ps=C.parts(t,p(txRecord(t)));if(!ps.length)return "生活費";if(sum(ps,function(v){return v.amount;})!==n(t.amount))return "未分類";var labels=new Set();ps.forEach(function(v){if(v.purpose==="advance"){labels.add("立替金");return;}var a=Math.abs(n(v.amount)),act=v.activity&&v.activity!=="none"?Math.min(a,Math.abs(n(v.expected))):0,biz=v.tax==="business"?Math.min(a,Math.abs(Math.round(a*(v.percent==null?100:n(v.percent))/100))):0;if(act>0||v.activity&&v.activity!=="none"&&!a)labels.add("活動経費");if(biz>act)labels.add("事業経費");if(a>Math.max(act,biz)||!a&&!labels.size)labels.add("生活費");});return ["活動経費","事業経費","生活費","立替金"].filter(function(k){return labels.has(k);}).join("・")||"生活費";},analysisBusinessAmount:function(t){var ps=C.parts(t,p(txRecord(t)));if(!ps.length||sum(ps,function(v){return v.amount;})!==n(t.amount))return 0;return sum(ps,function(v){var a=n(v.amount), b=v.tax==="business"?Math.round(a*(v.percent==null?100:n(v.percent))/100):0, act=v.purpose!=="advance"&&v.activity&&v.activity!=="none"?Math.min(Math.abs(a),Math.abs(n(v.expected)))*Math.sign(a):0;return Math.sign(a)*Math.max(Math.abs(b),Math.abs(act));});},setTransactions:function(list,m,cats){categories=cats||categories;txs=(list||[]).filter(function(t){return t.scope==="mine";});homeMonth=m||"";if(loaded){render();applyRules();}else {syncHome([]);renderHomeCash();if(window.kakeiboDb.hasPersonalUnlock())load();}},show:function(){render();return load();},edit:async function(id){if(!loaded)await load();if(loaded)editTx(id);else alert(error||"読み込み未完了");},reset:function(){epoch++;txs=[];records=[];tab="activity";businessMonth=todayMonth();disclosureState={};lastRendered="";var notice=document.getElementById("pfSavedNotice");if(notice){notice.textContent="";notice.hidden=true;}loaded=false;loading=null;error="";homeMonth="";cashMonths=[];if(dialog.open)dialog.close();root.innerHTML="";var ledger=document.getElementById("personalIncomeLedger"),analysis=document.getElementById("personalIncomeAnalysis");if(ledger)ledger.innerHTML="";if(analysis){analysis.innerHTML="";analysis.hidden=true;}var homeCash=document.getElementById("personalFinanceHomeCash"),homeNet=document.getElementById("personalFinanceHomeNet");if(homeCash)homeCash.innerHTML="";if(homeNet)homeNet.innerHTML="";}};
 })();

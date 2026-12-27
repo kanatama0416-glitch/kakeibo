@@ -384,7 +384,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
 .personal-simple-type[data-personal-type="活動経費"]{color:#75518b;background:#efe5f5}
 .personal-simple-type[data-personal-type="事業経費"]{color:#426b58;background:#e9f2ec}
 </style>
-  <link rel="stylesheet" href="./personal-ui.css?v=20261227-FIXED1">
+  <link rel="stylesheet" href="./personal-ui.css?v=20261227-HOMECASH1">
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -498,6 +498,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
           <h2 id="settlementAmount">—</h2>
           <div class="settlement-direction" id="settlementDirection">読み込み中…</div>
           <p id="settlementNote" class="settlement-note hidden"></p>
+          <section id="personalFinanceHomeCash" class="personal-cost-only" aria-label="月の収支" aria-live="polite"></section>
           <div id="personalFinanceHomeNet" class="personal-cost-only" aria-live="polite"></div>
           <img class="content-mascot home-coin-mascot" src="./assets/mascot-home-money.webp?v=20261003-NOLINE1" alt="" aria-hidden="true">
           <button class="white-button" type="button" data-open="breakdownDialog">内訳を見る</button>
@@ -634,7 +635,6 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
           </label>
         </div>
 
-        <section id="personalIncomeAnalysis" class="personal-cost-only" aria-label="月別収支"></section>
         <article class="analysis-summary-card">
           <span id="analysisRangeLabel">読み込み中…</span>
           <strong id="analysisRangeTotal">—</strong>
@@ -681,6 +681,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
           </div>
           <p id="categoryTrendEmpty" class="chart-empty hidden">表示できる費目データがまだありません。</p>
         </article>
+        <section id="personalIncomeAnalysis" class="personal-cost-only" aria-label="月別収支の推移" hidden></section>
         <section id="personalAnalysisDetails" class="personal-cost-only" aria-label="選択した費目の明細">
           <div class="analysis-section-head">
             <div><h3 id="personalAnalysisDetailsTitle" class="section-title">費目の明細</h3><p id="personalAnalysisDetailsSummary" hidden style="display:none!important"></p></div>
@@ -1244,6 +1245,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261227-NOADVANCEUI1"></script>
+  <script src="./boot.js?v=20261227-HOMECASH1"></script>
 </body>
 </html>

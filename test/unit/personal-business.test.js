@@ -45,7 +45,7 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  const code=fs.readFileSync(path.join(__dirname,"../../personal-finance.js"),"utf8");
  const els=[];
  const el=()=>({id:"",innerHTML:"",textContent:"",open:false,tagName:"DIV",events:{},appendChild(x){els.push(x)},addEventListener(k,f){this.events[k]=f}});
- const money=el(),label=el(),home=el(),ledger=el(),analysis=el(),ledgerView=el();home.id="personalFinanceHomeNet";ledger.id="personalIncomeLedger";analysis.id="personalIncomeAnalysis";ledgerView.id="ledgerListView";ledgerView.insertBefore=x=>els.push(x);els.push(ledger,analysis,ledgerView);
+ const money=el(),label=el(),home=el(),cash=el(),ledger=el(),analysis=el(),ledgerView=el();home.id="personalFinanceHomeNet";cash.id="personalFinanceHomeCash";ledger.id="personalIncomeLedger";analysis.id="personalIncomeAnalysis";ledgerView.id="ledgerListView";ledgerView.insertBefore=x=>els.push(x);els.push(cash,ledger,analysis,ledgerView);
  const rs=[{id:"tx:1",kind:"transaction",transaction_id:1,payload:{parts:[part("a",50000,{activity:"advance",tax:"advance",expected:50000})]},updated_at:"2026-12-01T00:00:00Z"},{id:"advance",kind:"income",payload:{type:"advance",title:"TEST 立替金回収",date:"2026-12-03",cashAmount:30000,amount:30000}},{id:"fixed-rent",kind:"recurring",payload:{type:"activityFixed",title:"TEST固定家賃",activityCategory:"TEST固定家賃",amount:60000,start:"2020-01"}}];
  const document={dispatchEvent(){},createElement:()=>el(),querySelector:s=>s.includes("data-screen")?money:label,body:el(),getElementById:s=>s===home.id?home:els.find(x=>x.id===s)};
  const db={hasPersonalUnlock:()=>true,client:{from:table=>{assert.equal(table,"personal_finance_records");return {select:()=>({order:()=>({range:async()=>({data:rs})})})}}}};
@@ -66,7 +66,11 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  assert.ok(root.innerHTML.includes("うち毎月の固定請求額")&&root.innerHTML.includes("TEST固定家賃")&&root.innerHTML.includes("60,000"));
  assert.ok(!home.innerHTML.includes("60,000"),"planned claim must not change actual spending");assert.ok(!root.innerHTML.includes("まだ返ってきていないお金"));assert.ok(!root.innerHTML.includes("pfActivityFilter"));
  assert.ok(ledger.innerHTML.includes("TEST 立替金回収")&&ledger.innerHTML.includes("立替金")&&ledger.innerHTML.includes("30,000"));
- window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12"]);assert.ok(analysis.innerHTML.includes("立替金・精算入金")&&analysis.innerHTML.includes("30,000"));
+ window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12"]);assert.equal(analysis.hidden,true);assert.equal(analysis.innerHTML,"");
+ assert.ok(cash.innerHTML.includes("立替金・精算入金")&&cash.innerHTML.includes("30,000")&&cash.innerHTML.includes("¥-20,000"));
+ window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12","2027-01"]);assert.equal(analysis.hidden,false);assert.ok(analysis.innerHTML.includes('data-cash-month="2026-12"')&&analysis.innerHTML.includes('data-cash-month="2027-01"'));
+ window.KakeiboPersonalFinance.setTransactions([t(1,"2026-12-01",50000)],"2027-01");assert.ok(!cash.innerHTML.includes("30,000")&&!cash.innerHTML.includes("50,000"));
+ window.KakeiboPersonalFinance.setTransactions([t(1,"2026-12-01",50000)],"2026-12");assert.ok(cash.innerHTML.includes("30,000"));
  await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:"income"}})}});
  assert.ok(!root.innerHTML.includes("TEST 立替金回収"));
 });
