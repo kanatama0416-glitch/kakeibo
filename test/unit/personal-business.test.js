@@ -65,7 +65,12 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:"activity"}})}});
  assert.ok(root.innerHTML.includes("活動経費の明細"));
  assert.ok(root.innerHTML.includes("うち毎月の固定請求額")&&root.innerHTML.includes("TEST固定家賃")&&root.innerHTML.includes("60,000"));
- assert.ok(root.innerHTML.includes("年度累計額（当月分まで）")&&root.innerHTML.includes("活動経費予算残額")&&root.innerHTML.includes("935,482"),"overall budget, cumulative and remaining visible");
+ const hero=root.innerHTML.match(/<section class="pf-lead pf-budget-hero">([\s\S]*?)<\/section>/)[1];
+ const [visible,details]=hero.split('<details class="pf-budget-details"');
+ assert.ok(visible.includes("年度末までの残額見込み")&&visible.includes("現在の予算残額"),"forecast and current balance remain visible");
+ assert.ok(details.startsWith(' data-section="活動経費予算の内訳"><summary>'),"budget details are closed initially");
+ assert.ok(!visible.includes("年度累計額（当月分まで）")&&!visible.includes("年度予算（上限）")&&!visible.includes("年度予算を編集"),"details do not clutter summary");
+ assert.ok(details.includes("年度累計額（当月分まで）")&&details.includes("935,482")&&details.includes('data-pf-action="budget" data-id="total-budget"'),"cumulative, limit, and original edit action remain accessible");
  assert.ok(!root.innerHTML.includes("1,015,482"),"category budgets do not add to the overall annual ceiling");
  assert.ok(!home.innerHTML.includes("60,000"),"planned claim must not change actual spending");assert.ok(!root.innerHTML.includes("まだ返ってきていないお金"));assert.ok(!root.innerHTML.includes("pfActivityFilter"));
  assert.ok(ledger.innerHTML.includes("TEST 立替金回収")&&ledger.innerHTML.includes("立替金")&&ledger.innerHTML.includes("30,000"));

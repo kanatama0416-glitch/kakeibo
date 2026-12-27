@@ -55,9 +55,19 @@ html.personal-ledger #personalFinance .pf-budget-hero > small {color:#f2eaf7;}
 html.personal-ledger #personalFinance .pf-budget-hero .pf-budget-balance {
   color:#fff; font-size:clamp(23px,7vw,34px); line-height:1.25; overflow-wrap:anywhere;
 }
+html.personal-ledger #personalFinance .pf-budget-hero .pf-budget-forecast-label {margin-top:4px;}
+html.personal-ledger #personalFinance .pf-budget-current {display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:4px 10px; color:#f2eaf7; font-size:13px; margin-top:2px;}
+html.personal-ledger #personalFinance .pf-budget-current b {color:white; font-size:16px; font-variant-numeric:tabular-nums;}
+html.personal-ledger #personalFinance .pf-budget-details {margin-top:4px; border-top:1px solid #9e89ac;}
+html.personal-ledger #personalFinance .pf-budget-details > summary {display:flex; align-items:center; justify-content:space-between; gap:8px; list-style:none; color:#fff; font-size:14px; font-weight:700; min-height:44px; cursor:pointer; padding:8px 0 0;}
+html.personal-ledger #personalFinance .pf-budget-details > summary::-webkit-details-marker {display:none;}
+html.personal-ledger #personalFinance .pf-budget-details > summary::after {content:"＋"; color:#f2eaf7; font-size:17px;}
+html.personal-ledger #personalFinance .pf-budget-details[open] > summary::after {content:"−";}
+html.personal-ledger #personalFinance .pf-budget-details > summary:focus-visible {outline:2px solid #fff; outline-offset:2px; border-radius:4px;}
+html.personal-ledger #personalFinance .pf-budget-detail-body {display:grid; gap:7px; padding-top:4px;}
 html.personal-ledger #personalFinance .pf-budget-track {height:8px; background:#8f77a0; border-radius:4px; overflow:hidden; margin:5px 0 0;}
 html.personal-ledger #personalFinance .pf-budget-track i {display:block; height:100%; border-radius:4px; background:#efe5f5;}
-html.personal-ledger #personalFinance .pf-budget-month {display:flex; justify-content:space-between; align-items:baseline; gap:9px; border-top:1px solid #9e89ac; padding-top:11px; margin-top:6px;}
+html.personal-ledger #personalFinance .pf-budget-month {display:flex; justify-content:space-between; align-items:baseline; gap:9px; flex-wrap:wrap; border-top:1px solid #9e89ac; padding-top:9px; margin-top:2px;}
 html.personal-ledger #personalFinance .pf-budget-month span {font-size:13px; color:#f2eaf7;}
 html.personal-ledger #personalFinance .pf-budget-month b {font-size:19px; color:#fff; white-space:nowrap; font-variant-numeric:tabular-nums;}
 html.personal-ledger #personalFinance .pf-budget-setup {border:1px solid #bda9ca; background:transparent; color:white; min-height:44px; border-radius:10px; margin-top:4px; font-weight:700;}

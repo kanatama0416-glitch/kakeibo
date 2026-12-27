@@ -19,6 +19,13 @@ try{
  window.KakeiboPersonalFinance.setTransactions(window.fixtureTransactions,"2026-12",[{name:"家賃"},{name:"日用品"}]);
  await window.KakeiboPersonalFinance.show();
  assert($("#personalFinance").innerText.includes("今年度の活動経費予算"),"open reimbursement first");
+ const budgetDetails=$(".pf-budget-details");
+ assert(!budgetDetails.open&&!$(".pf-budget-detail-body").getBoundingClientRect().height,"budget details hidden by default");
+ assert($(".pf-budget-hero").innerText.includes("年度末までの残額見込み"),"forecast is primary");
+ $(".pf-budget-details > summary").click();
+ assert(budgetDetails.open&&$(".pf-budget-setup").getBoundingClientRect().height>0&&$(".pf-budget-detail-body").innerText.includes("年度累計額（当月分まで）"),"tap reveals budget details and registration");
+ $(".pf-budget-details > summary").click();
+ assert(!budgetDetails.open&&!$(".pf-budget-detail-body").getBoundingClientRect().height,"tap closes details again");
  assert($("#personalFinance .pf-tabs").children.length===3&&[...$("#personalFinance .pf-tabs").children].map(x=>x.textContent).join(",")==="活動経費,事業経費,確定申告","three compact navigation tabs");
  assert(!$("#personalFinanceHomeNet .pf-metric"),"no nested home metric cards");
  const homeAmount=$("#personalFinanceHomeNet .pf-stat strong");assert(getComputedStyle(homeAmount).color==="rgb(34, 37, 43)"&&homeAmount.getBoundingClientRect().height>0,"home amount visible in dark text");

@@ -138,13 +138,17 @@ function render(){
  if(tab==="activity"){
    var currentFixed=C.fixedActivityClaims(records,xs,currentMonth,currentMonth), monthly=sum(al.filter(function(x){return x.valid&&x.status!=="rejected"&&String(x.date).slice(0,7)===currentMonth;}),function(x){return x.expected;})+sum(currentFixed,function(x){return x.remaining;});
    var ratio=budget>0?Math.max(0,Math.min(100,cumulative/budget*100)):0;
-   h+='<section class="pf-lead pf-budget-hero"><span>'+(fiscal===C.fiscal(today())?'今年度':fiscal+'年度')+'の活動経費予算残額</span><strong class="pf-budget-balance">'+(hasBudget?(budget-cumulative<0?'超過 '+yen(cumulative-budget):'残り '+yen(budget-cumulative)):'予算未設定')+'</strong>'+
-     (budget>0?'<div class="pf-budget-track" role="progressbar" aria-label="予算使用率" aria-valuenow="'+Math.round(ratio)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+ratio+'%"></i></div>':'')+
+   var remaining=function(used){return budget-used<0?'超過 '+yen(used-budget):yen(budget-used);}, budgetSection="活動経費予算の内訳";
+   var budgetOpen=disclosureState[tab]&&disclosureState[tab].has(budgetSection);
+   h+='<section class="pf-lead pf-budget-hero"><span>'+(fiscal===C.fiscal(today())?'今年度':fiscal+'年度')+'の活動経費予算</span><small class="pf-budget-forecast-label">年度末までの残額見込み</small><strong class="pf-budget-balance">'+(hasBudget?remaining(expected):'予算未設定')+'</strong>'+
+     (hasBudget?'<div class="pf-budget-current"><span>現在の予算残額</span><b>'+remaining(cumulative)+'</b></div>':'')+
+     '<details class="pf-budget-details" data-section="'+budgetSection+'"'+(budgetOpen?' open':'')+'><summary>'+(overallBudget?'内訳・予算編集':'内訳・予算登録')+'</summary><div class="pf-budget-detail-body">'+
+     (budget>0?'<div class="pf-budget-track" role="progressbar" aria-label="現在の予算使用率" aria-valuenow="'+Math.round(ratio)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+ratio+'%"></i></div>':'')+
      '<div class="pf-budget-month"><span>年度累計額（当月分まで）</span><b>'+yen(cumulative)+'</b></div>'+
      '<div class="pf-budget-month"><span>年度予算（上限）</span><b>'+(hasBudget?yen(budget):"未設定")+'</b></div>'+
-     (budgetSummary.future>0?'<div class="pf-budget-month"><span>今後の計上見込み</span><b>'+yen(budgetSummary.future)+'</b></div><div class="pf-budget-month"><span>年度末までの残額見込み</span><b>'+(hasBudget?yen(budget-expected):"—")+'</b></div>':'')+
+     '<div class="pf-budget-month"><span>今後の計上見込み</span><b>'+yen(budgetSummary.future)+'</b></div>'+
      (fiscal===C.fiscal(today())?'<div class="pf-budget-month"><span>'+Number(currentMonth.slice(5))+'月の精算対象額</span><b>'+yen(monthly)+'</b></div>'+(currentFixed.length?'<div class="pf-budget-month"><span>うち毎月の固定請求額</span><b>'+yen(sum(currentFixed,function(x){return x.amount;}))+'</b></div>':''):'')+
-     '<button type="button" class="pf-budget-setup" data-pf-action="budget"'+(overallBudget?' data-id="'+e(overallBudget.id)+'"':'')+'>'+(overallBudget?'年度予算を編集':'年度予算を登録する')+'</button></section>';
+     '<button type="button" class="pf-budget-setup" data-pf-action="budget"'+(overallBudget?' data-id="'+e(overallBudget.id)+'"':'')+'>'+(overallBudget?'年度予算を編集':'年度予算を登録する')+'</button></div></details></section>';
    h+='<div class="pf-actions" style="grid-template-columns:1fr"><button type="button" class="primary-button pf-primary" data-pf-action="pickActivity">＋ 活動経費を登録</button></div>';
    var fixedRows=ofKind("recurring").filter(function(r){return p(r).type==="activityFixed";});
    h+=section("毎月の固定活動経費",'<div class="pf-stats">'+stat("毎月の固定請求額",yen(sum(currentFixed,function(x){return x.amount;})))+stat("年度内の固定請求予定",yen(sum(fixed,function(x){return x.amount;})))+'</div>'+heading(currentMonth.replace("-","年")+"月",btn("fixedActivity","＋ 固定費"))+(fixedRows.map(function(r){var v=p(r),x=currentFixed.find(function(z){return z.id===r.id;});return line(v.title,x?x.date+" ・ 毎月末の請求"+(x.matched?"（明細に含まれる額 "+yen(x.matched)+"）":""):"適用期間外（"+v.start+(v.end?"〜"+v.end:"〜")+"）",yen(v.amount),"fixedActivity",r.id);}).join("")||empty("毎月の固定活動経費は未設定です。"))+empty("請求予定として活動経費・予算に自動計上します。実際の支出や入金は追加しません。"));
