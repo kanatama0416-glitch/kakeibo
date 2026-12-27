@@ -176,3 +176,175 @@ html.personal-ledger .demo-period-presets button[aria-pressed=true] {background:
   .personal-ledger .bottom-nav {border:1px solid var(--line);border-radius:24px;bottom:12px;box-shadow:0 6px 32px #2f234829}
   .personal-ledger #homeCategoryBars {gap:20px}
 }
+
+/* Desktop workspace — personal mode and the public demo share these styles.
+   Keep the mobile layout and the shared household ledger unchanged. */
+@media (min-width: 800px) {
+  html.personal-ledger {
+    --workspace-width: 1320px;
+    --workspace-gutter: clamp(20px, 2.5vw, 32px);
+  }
+  html.personal-ledger .app-shell,
+  html.personal-ledger .app-shell:has([data-screen="home"].active) {
+    width: min(100%, var(--workspace-width));
+  }
+  html.personal-ledger .screen > *,
+  html.personal-ledger #ledgerListView > *,
+  html.personal-ledger #personalFinance > * { min-width: 0; }
+  html.personal-ledger .topbar { padding-inline: var(--workspace-gutter); }
+  html.personal-ledger main { padding-inline: var(--workspace-gutter); }
+
+  /* Keep the income and import tools beside the chronological expense list. */
+  html.personal-ledger #ledgerListView:not(.hidden) {
+    display: grid;
+    grid-template-columns: minmax(230px, .82fr) minmax(0, 1.8fr);
+    grid-template-areas: "import filters" "income list" "advance list" ". empty";
+    grid-template-rows: auto auto 1fr auto;
+    gap: 14px 22px;
+    align-items: start;
+  }
+  html.personal-ledger #ledgerListView .latest-import-card { grid-area: import; margin: 0; }
+  html.personal-ledger #personalIncomeLedger { grid-area: income; margin: 0; }
+  html.personal-ledger #ledgerListView > .soft-button { grid-area: advance; margin: 0; }
+  html.personal-ledger #ledgerListView .ledger-filters {
+    grid-area: filters; align-self: center; margin: 0; min-height: 44px;
+  }
+  html.personal-ledger #allTransactions { grid-area: list; }
+  html.personal-ledger #ledgerEmpty { grid-area: empty; margin: 0; }
+  html.personal-ledger .ledger-tab { min-height: 44px; font-size: 14px; }
+  html.personal-ledger .ledger-filters .chip { font-size: 13px; padding: 9px 13px; }
+
+  /* Show the donut and category amounts together while keeping the trend charts wide. */
+  html.personal-ledger [data-screen="analysis"].active:has(#personalAnalysisDonut) {
+    display: grid;
+    grid-template-columns: minmax(230px, .82fr) minmax(0, 1.8fr);
+    column-gap: 22px;
+    align-items: start;
+  }
+  html.personal-ledger [data-screen="analysis"].active:has(#personalAnalysisDonut) > * {
+    grid-column: 1 / -1;
+  }
+  html.personal-ledger [data-screen="analysis"].active:has(#personalAnalysisDonut) > .analysis-summary-card {
+    grid-column: 1; padding: 24px 16px; margin: 0;
+  }
+  html.personal-ledger [data-screen="analysis"].active:has(#personalAnalysisDonut) > #personalAnalysisDetails {
+    grid-column: 2; margin: 0;
+  }
+  html.personal-ledger #personalAnalysisDetails .analysis-section-head { margin-top: 0; }
+  html.personal-ledger #personalAnalysisDonut { max-width: min(100%, 240px); }
+  html.personal-ledger .pf-cash-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  html.personal-ledger .pf-cash-value { padding: 14px; }
+  html.personal-ledger .pf-cash-value span { font-size: 13px; }
+  html.personal-ledger .pf-cash-value strong { font-size: clamp(17px, 2vw, 24px); }
+  html.personal-ledger .demo-period-stack {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  /* Business workspace: grouped summaries and disclosures, readable line items. */
+  html.personal-ledger #personalFinance {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+    align-items: start;
+  }
+  html.personal-ledger #personalFinance > * { grid-column: 1 / -1; }
+  html.personal-ledger #personalFinance > .pf-disclosure { grid-column: auto; }
+  html.personal-ledger #personalFinance .pf-tabs button { font-size: 15px; }
+  html.personal-ledger #personalFinance .pf-row { padding: 14px 12px; min-height: 58px; }
+  html.personal-ledger #personalFinance .pf-row strong { font-size: 15px; }
+  html.personal-ledger #personalFinance .pf-row b { font-size: 17px; }
+  html.personal-ledger #personalFinance .pf-row small { font-size: 13px; }
+  html.personal-ledger #personalFinance .pf-grid { grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); }
+  html.personal-ledger #personalFinance .pf-actions { max-width: 520px; }
+  html.personal-ledger #personalFinance .pf-budget-hero { padding: 24px; }
+  html.personal-ledger #personalFinance .pf-budget-hero .pf-budget-balance { font-size: 36px; }
+  html.personal-ledger #personalFinance .pf-pending-grid { gap: 12px; }
+  html.personal-ledger .settings-card > button,
+  html.personal-ledger .settings-link-row { min-height: 56px; }
+
+  /* Wider centered dialogs retain their existing scrollable body and footer. */
+  html.personal-ledger :is(#classifyDialog, #manualExpenseDialog, #personalFinanceDialog) {
+    width: min(600px, calc(100% - 48px));
+    max-width: calc(100% - 48px);
+  }
+  html.personal-ledger .personal-entry-body,
+  html.personal-ledger #personalFinanceDialog .pf-form-body { padding-inline: 24px; }
+  html.personal-ledger .personal-entry-body .personal-entry-pair,
+  html.personal-ledger #personalFinanceDialog .pf-edit-pair { gap: 16px; }
+}
+
+@media (min-width: 960px) {
+  html.personal-ledger, html.personal-ledger body { overflow-x: clip; }
+  html.personal-ledger .app-shell:not(.hidden) {
+    display: grid;
+    grid-template-columns: 184px minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0 24px;
+    padding: 0 var(--workspace-gutter) 70px;
+    overflow: visible;
+    align-items: start;
+  }
+  html.personal-ledger .app-shell > .topbar {
+    grid-column: 1 / -1; grid-row: 1;
+    position: sticky; top: 0;
+    min-height: 78px;
+    padding: 16px 0;
+  }
+  html.personal-ledger .app-shell > #offlineBanner { grid-column: 2; grid-row: 2; }
+  html.personal-ledger .app-shell > #testModeBanner { grid-column: 2; grid-row: 3; }
+  html.personal-ledger .app-shell > main {
+    grid-column: 2; grid-row: 4;
+    min-width: 0;
+    padding: 10px 0 36px;
+  }
+  html.personal-ledger .app-shell > .bottom-nav {
+    position: sticky;
+    top: 88px; bottom: auto; left: auto;
+    transform: none;
+    grid-column: 1; grid-row: 4;
+    width: 100%; margin-top: 10px; padding: 8px;
+    grid-template-columns: minmax(0, 1fr); gap: 5px;
+    background: #fff; border: 1px solid var(--line);
+    border-radius: 20px; box-shadow: var(--shadow);
+    align-self: start;
+  }
+  html.personal-ledger .bottom-nav .nav-item {
+    flex-direction: row; justify-content: flex-start; gap: 11px;
+    padding: 11px 10px; border-radius: 13px; min-height: 55px;
+    text-align: left;
+  }
+  html.personal-ledger .bottom-nav .nav-item small { font-size: 14px; line-height: 1.35; }
+  html.personal-ledger .bottom-nav .nav-item.active { background: var(--green-soft); }
+  html.personal-ledger .bottom-nav .nav-item:hover { background: #f3f0fa; }
+  html.personal-ledger .bottom-nav .nav-item .mascot-icon { flex-shrink: 0; }
+  html.personal-ledger .app-shell[data-current-screen="transactions"][data-ledger-view="list"] main { padding-bottom: 88px; }
+  html.personal-ledger .ledger-add-fixed {
+    left: auto; transform: none; bottom: 24px;
+    right: max(var(--workspace-gutter), calc((100vw - var(--workspace-width)) / 2 + var(--workspace-gutter)));
+    width: 220px;
+  }
+  html.personal-ledger .fab {
+    bottom: 24px;
+    right: max(var(--workspace-gutter), calc((100vw - var(--workspace-width)) / 2 + var(--workspace-gutter)));
+  }
+  html.personal-ledger .topbar h1 { font-size: 24px; }
+  html.personal-ledger .topbar-screen-title { font-size: 24px; }
+}
+
+@media (min-width: 1230px) {
+  /* One line per transaction on large monitors, without changing reading order. */
+  html.personal-ledger #allTransactions .personal-day-items .transaction-row.personal-simple-tx {
+    grid-template-columns: minmax(110px, 1.4fr) minmax(100px, 1fr) minmax(64px, auto) auto;
+    grid-template-areas: "title meta type amount";
+    column-gap: 13px; min-height: 60px;
+    align-items: center;
+  }
+  html.personal-ledger #allTransactions .personal-simple-title { grid-area: title; }
+  html.personal-ledger #allTransactions .personal-simple-amount { grid-area: amount; }
+  html.personal-ledger #allTransactions .personal-simple-meta { grid-area: meta; }
+  html.personal-ledger #allTransactions .personal-simple-type { grid-area: type; }
+}
