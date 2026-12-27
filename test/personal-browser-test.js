@@ -37,11 +37,15 @@ try{
  click("#pfAddPart");set("p1tax","private");set("p1amount",15000);
  await save("split");
  assert(record("tx:1").payload.parts.map(p=>p.amount).join(",")==="50000,15000","split stored");
- tab("activity");action("application");set("batchDate","2026-12-03");set("batch0",50000);await save("application");
- assert(window.fixtureRecords.some(r=>r.kind==="batch"&&r.payload.type==="application"),"application stored");
- action("payment");set("batchDate","2026-12-04");set("batch0",20000);await save("payment");
- assert($("#personalFinance").innerText.includes("30,000"),"partial balance displayed");
- action("payment");set("batchDate","2027-01-05");set("batch0",10000);await save("next-year payment");
+ // Existing paired settlement history remains readable after the simpler activity UI.
+ const legacyKey="1:"+record("tx:1").payload.parts[0].id;
+ for(const [id,type,date,amount] of [["app","application","2026-12-03",50000],["p1","payment","2026-12-04",20000],["p2","payment","2027-01-05",10000]]){
+  window.fixtureRecords.push({id,kind:"batch",updated_at:"2026-12-05T00:00:00Z",payload:{type,title:id,date,items:[{key:legacyKey,amount}]}});
+ }
+ await window.KakeiboPersonalFinance.show();tab("activity");
+ assert($("#personalFinance").innerText.includes("活動経費の明細")&&!$("#personalFinance").innerText.includes("まだ返ってきていないお金")&&!$("#pfActivityFilter"),"activity view lists expenses without tracking unpaid amounts");
+ expand("過去の申請・入金履歴");
+ assert($("#personalFinance [data-id='p1']")&&$("#personalFinance [data-id='p2']"),"historical settlements retained");
  tab("tax");set("pfCalendar","2026");expand("立替金台帳");
  assert($("#personalFinance").innerText.includes("30,000"),"2026 closing balance");
  set("pfCalendar","2027");
@@ -75,9 +79,25 @@ try{
  click('#personalFinanceDialog [data-remove]');
  await until(()=>!$("#personalFinanceDialog").open,"delete cash income");
  assert(!window.fixtureRecords.some(r=>r.id===cash.id)&&$("#personalIncomeLedger").innerText.includes("290,000"),"delete refreshes same income record");
+ // Standalone advance repayment: enter it in income, with no link to a transaction.
+ window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12"]);
+ click('#personalIncomeLedger [data-pf-action="cash-income"]:not([data-id])');
+ set("iTitle","TEST 活動経費回収");set("iType","advance");set("iDate","2026-12-13");set("iCash",13000);
+ assert($("#iTaxDetails").hidden&&$("#iCash").required&&$("#iDate").required,"advance hides tax fields and requires only actual deposit");
+ await save("advance repayment");
+ const advance=window.fixtureRecords.find(r=>r.kind==="income"&&r.payload.type==="advance");
+ assert(advance&&advance.payload.cashAmount===13000&&advance.payload.withholding===0&&!advance.payload.grossUnknown,"standalone advance record saved");
+ assert($("#personalIncomeLedger").innerText.includes("立替金")&&$("#personalIncomeLedger").innerText.includes("303,000"),"advance listed within income deposits");
+ function cashValues(){return Object.fromEntries([...$("#personalIncomeAnalysis").querySelectorAll(".pf-cash-value")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));}
+ assert(cashValues()["収入（入金額）"]==="¥290,000"&&cashValues()["立替金・精算入金"]==="¥33,000"&&cashValues()["収支差額"]==="¥246,000","advance affects cash difference once, not ordinary income");
+ click('#personalIncomeLedger [data-id="'+advance.id+'"]');assert($("#iType").value==="advance","advance classification persists on edit");set("iCash",14000);await save("edit advance");
+ assert(cashValues()["立替金・精算入金"]==="¥34,000"&&window.fixtureRecords.filter(r=>r.payload.type==="advance"&&r.kind==="income").length===1,"editing replaces advance without duplicates");
+ tab("income");set("pfCalendar","2026");assert(!$("#personalFinance").innerText.includes("TEST 活動経費回収"),"advance excluded from taxable revenue list");
+ click('#personalIncomeLedger [data-id="'+advance.id+'"]');click('#personalFinanceDialog [data-remove]');await until(()=>!$("#personalFinanceDialog").open,"delete advance");
+ assert(!window.fixtureRecords.some(r=>r.id===advance.id)&&cashValues()["立替金・精算入金"]==="¥20,000","delete advance refreshes cash analysis");
  window.KakeiboPersonalFinance.renderIncomeAnalysis(["2027-01"]);
  const januaryCash=Object.fromEntries([...$("#personalIncomeAnalysis").querySelectorAll(".pf-cash-value")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));
- assert(januaryCash["収入（入金額）"]==="¥0"&&januaryCash["活動費等の精算入金"]==="¥10,000","January reimbursement does not become ordinary income");
+ assert(januaryCash["収入（入金額）"]==="¥0"&&januaryCash["立替金・精算入金"]==="¥10,000","January reimbursement does not become ordinary income");
  assert(!$("#personalIncomeAnalysis").innerText.includes("収入が未登録のため")&&!$("#personalIncomeAnalysis").innerText.includes("口座残高の増減とは異なります"),"Income analysis explanatory notes removed");
 
  tab("business");set("pfBusinessMonth","2026-12");assert($("#personalFinance").innerText.includes("6,000")&&$("#personalFinance").innerText.includes("消耗品費"),"business expense monthly amount and category");expand("毎月の予定");action("recurring");

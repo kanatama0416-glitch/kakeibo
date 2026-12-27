@@ -45,8 +45,8 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  const code=fs.readFileSync(path.join(__dirname,"../../personal-finance.js"),"utf8");
  const els=[];
  const el=()=>({id:"",innerHTML:"",textContent:"",open:false,tagName:"DIV",events:{},appendChild(x){els.push(x)},addEventListener(k,f){this.events[k]=f}});
- const money=el(),label=el(),home=el();home.id="personalFinanceHomeNet";
- const rs=[{id:"tx:1",kind:"transaction",transaction_id:1,payload:{parts:[part("a",50000,{activity:"advance",tax:"advance",expected:50000})]},updated_at:"2026-12-01T00:00:00Z"}];
+ const money=el(),label=el(),home=el(),ledger=el(),analysis=el();home.id="personalFinanceHomeNet";ledger.id="personalIncomeLedger";analysis.id="personalIncomeAnalysis";els.push(ledger,analysis);
+ const rs=[{id:"tx:1",kind:"transaction",transaction_id:1,payload:{parts:[part("a",50000,{activity:"advance",tax:"advance",expected:50000})]},updated_at:"2026-12-01T00:00:00Z"},{id:"advance",kind:"income",payload:{type:"advance",title:"TEST 立替金回収",date:"2026-12-03",cashAmount:30000,amount:30000}}];
  const document={dispatchEvent(){},createElement:()=>el(),querySelector:s=>s.includes("data-screen")?money:label,body:el(),getElementById:s=>s===home.id?home:els.find(x=>x.id===s)};
  const db={hasPersonalUnlock:()=>true,client:{from:table=>{assert.equal(table,"personal_finance_records");return {select:()=>({order:()=>({range:async()=>({data:rs})})})}}}};
  const window={KAKEIBO_PERSONAL_MODE:true,PersonalBusinessCore:C,kakeiboDb:db};
@@ -59,6 +59,12 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
   assert.ok(root.innerHTML.includes(expected),key);assert.deepEqual([...root.innerHTML.matchAll(/data-pf-action="tab" data-id="([^"]+)" aria-pressed=/g)].map(m=>m[1]),["activity","business","tax"]);assert.ok(!root.innerHTML.includes("SHARED_SENTINEL"));
  }
  assert.ok(home.innerHTML.includes("50,000"));assert.equal(label.textContent,"事業管理");
+ await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:"activity"}})}});
+ assert.ok(root.innerHTML.includes("活動経費の明細"));assert.ok(!root.innerHTML.includes("まだ返ってきていないお金"));assert.ok(!root.innerHTML.includes("pfActivityFilter"));
+ assert.ok(ledger.innerHTML.includes("TEST 立替金回収")&&ledger.innerHTML.includes("立替金")&&ledger.innerHTML.includes("30,000"));
+ window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12"]);assert.ok(analysis.innerHTML.includes("立替金・精算入金")&&analysis.innerHTML.includes("30,000"));
+ await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:"income"}})}});
+ assert.ok(!root.innerHTML.includes("TEST 立替金回収"));
 });
 
 test("cash summary shares income records, counts actual payments once and excludes unpaid/other ledger",()=>{
@@ -75,4 +81,20 @@ test("cash summary shares income records, counts actual payments once and exclud
  assert.deepEqual(C.cashSummary(ts,rs,"2027-01"),{income:50000,expense:0,reimbursements:5000,balance:55000,incomeCount:1});
  assert.equal(C.incomeCash({date:"2026-12-01",amount:100000,cashAmount:73500,withholding:3000}),73500);
  assert.equal(C.incomeCash({date:"",amount:100000}),0);
+});
+
+
+test("standalone advance repayment is cash but not ordinary or taxable income",()=>{
+ const txs=[t(1,"2026-12-01",30000)];
+ const salary={id:"salary",kind:"income",payload:{type:"salary",date:"2026-12-03",amount:250000}};
+ const advance={id:"advance",kind:"income",payload:{type:"advance",date:"2026-12-05",accrualDate:"2026-12-05",cashAmount:30000,amount:30000}};
+ const unpaid={id:"unpaid",kind:"income",payload:{type:"advance",date:"",accrualDate:"2026-12-05",cashAmount:10000,amount:10000}};
+ const records=[salary,advance,unpaid];
+ assert.deepEqual(C.cashSummary(txs,records,"2026-12"),{income:250000,expense:30000,reimbursements:30000,balance:250000,incomeCount:2});
+ assert.deepEqual(C.annual([],records,2026).incomes.map(r=>r.id),["salary"]);
+ assert.equal(C.annual([],records,2026).biz,0);
+ const reclassified=records.map(r=>r.id==="advance"?{...r,payload:{...r.payload,type:"other"}}:r);
+ assert.equal(C.cashSummary(txs,reclassified,"2026-12").income,280000);
+ assert.equal(C.cashSummary(txs,reclassified,"2026-12").reimbursements,0);
+ assert.equal(C.cashSummary(txs,reclassified,"2026-12").balance,250000);
 });
