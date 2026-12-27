@@ -96,6 +96,11 @@
     .personal-ledger .pf-metric span{font-size:11px;color:var(--muted);line-height:1.45}
     .personal-ledger .pf-metric strong{font-size:clamp(16px,4.7vw,25px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
     .personal-ledger .pf-row{display:grid;grid-template-columns:minmax(0,1fr) auto 8px;align-items:center;gap:9px;text-align:left;width:100%;padding:13px 11px;border:1px solid var(--line);border-radius:14px;background:white;color:inherit;margin-bottom:7px;font:inherit}
+    .personal-ledger .pf-receipts{min-width:0;overflow-wrap:anywhere;color:inherit}
+    .personal-ledger .pf-receipts summary{cursor:pointer;padding:10px 0;font-weight:600}
+    .personal-ledger .pf-receipts small{display:block;margin:6px 0;color:var(--muted)}
+    .personal-ledger .pf-receipts .receipt-preview,.personal-ledger .pf-receipts .receipt-preview>div{grid-template-columns:minmax(0,1fr)}
+    .personal-ledger .pf-receipts .receipt-preview :is(img,canvas){max-height:60vh!important}
     .personal-ledger .pf-row>span:first-child{min-width:0;display:grid;gap:5px}
     .personal-ledger .pf-row strong{overflow-wrap:anywhere;font-size:13px}
     .personal-ledger .pf-row small{font-size:11px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
@@ -379,7 +384,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
 .personal-simple-type[data-personal-type="活動経費"]{color:#75518b;background:#efe5f5}
 .personal-simple-type[data-personal-type="事業経費"]{color:#426b58;background:#e9f2ec}
 </style>
-  <link rel="stylesheet" href="./personal-ui.css?v=20261226-MONTH1">
+  <link rel="stylesheet" href="./personal-ui.css?v=20261227-RECEIPT1">
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -1238,6 +1243,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261226-MONTH1"></script>
+  <script src="./boot.js?v=20261227-RECEIPT1"></script>
 </body>
 </html>
