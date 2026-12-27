@@ -44,8 +44,8 @@ test("personal module syntax, isolation and actual loader",()=>{
 test("three primary tabs and tax subpages render from isolated ledger fixture",async()=>{
  const code=fs.readFileSync(path.join(__dirname,"../../personal-finance.js"),"utf8");
  const els=[];
- const el=()=>({id:"",innerHTML:"",textContent:"",open:false,tagName:"DIV",events:{},appendChild(x){els.push(x)},addEventListener(k,f){this.events[k]=f}});
- const money=el(),label=el(),home=el(),cash=el(),ledger=el(),analysis=el(),ledgerView=el();home.id="personalFinanceHomeNet";cash.id="personalFinanceHomeCash";ledger.id="personalIncomeLedger";analysis.id="personalIncomeAnalysis";ledgerView.id="ledgerListView";ledgerView.insertBefore=x=>els.push(x);els.push(cash,ledger,analysis,ledgerView);
+ const el=()=>({id:"",innerHTML:"",textContent:"",open:false,tagName:"DIV",events:{},setAttribute(){},appendChild(x){els.push(x)},addEventListener(k,f){this.events[k]=f}});
+ const money=el(),label=el(),home=el(),cash=el(),analysis=el(),ledgerView=el();home.id="personalFinanceHomeNet";cash.id="personalFinanceHomeCash";analysis.id="personalIncomeAnalysis";ledgerView.id="ledgerListView";ledgerView.insertBefore=x=>els.push(x);els.push(cash,analysis,ledgerView);
  const now=new Date(), fiscalYear=now.getFullYear()-(now.getMonth()<3?1:0);
  const rs=[{id:"total-budget",kind:"budget",payload:{scope:"overall",year:fiscalYear,category:"年度全体",amount:935482}},{id:"sub-budget",kind:"budget",payload:{scope:"category",year:fiscalYear,category:"TEST固定家賃",amount:80000}},{id:"tx:1",kind:"transaction",transaction_id:1,payload:{parts:[part("a",50000,{activity:"advance",tax:"advance",expected:50000})]},updated_at:"2026-12-01T00:00:00Z"},{id:"advance",kind:"income",payload:{type:"advance",title:"TEST 立替金回収",date:"2026-12-03",cashAmount:30000,amount:30000}},{id:"fixed-rent",kind:"recurring",payload:{type:"activityFixed",title:"TEST固定家賃",activityCategory:"TEST固定家賃",amount:60000,start:"2020-01"}}];
  const document={dispatchEvent(){},createElement:()=>el(),querySelector:s=>s.includes("data-screen")?money:label,body:el(),getElementById:s=>s===home.id?home:els.find(x=>x.id===s)};
@@ -54,7 +54,7 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  vm.runInNewContext(code,{window,document,Event:class Event{constructor(type){this.type=type;}}});
  window.KakeiboPersonalFinance.setTransactions([t(1,"2026-12-01",50000),{...t(2,"2026-12-01",90000,"shared"),merchant_name:"SHARED_SENTINEL"}],"2026-12");
  await window.KakeiboPersonalFinance.show();
- const root=els.find(x=>x.id==="personalFinance");
+ const root=els.find(x=>x.id==="personalFinance"),ledger=els.find(x=>x.id==="personalIncomeLedger");
  assert.ok(!els.some(x=>x.textContent==="立替金・返金"),"legacy advance/refund dialog entry is absent");
  assert.ok(!code.includes("function openAdvanceList("),"legacy dialog is removed");
  for(const [key,expected] of [["business","毎月の予定"],["activity","今年度の活動経費予算"],["income","勘定科目別"],["tax","立替金台帳"],["docs","原本一括ZIP"]]){
@@ -70,7 +70,7 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  assert.ok(!home.innerHTML.includes("60,000"),"planned claim must not change actual spending");assert.ok(!root.innerHTML.includes("まだ返ってきていないお金"));assert.ok(!root.innerHTML.includes("pfActivityFilter"));
  assert.ok(ledger.innerHTML.includes("TEST 立替金回収")&&ledger.innerHTML.includes("立替金")&&ledger.innerHTML.includes("30,000"));
  window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12"]);assert.equal(analysis.hidden,true);assert.equal(analysis.innerHTML,"");
- assert.ok(cash.innerHTML.includes("立替金・精算入金")&&cash.innerHTML.includes("30,000")&&cash.innerHTML.includes("¥-20,000"));
+ assert.ok(!cash.innerHTML.includes("立替金・精算入金")&&cash.innerHTML.includes("cash-list")&&cash.innerHTML.includes("cash-expenses")&&cash.innerHTML.includes("30,000")&&cash.innerHTML.includes("¥-20,000"));
  window.KakeiboPersonalFinance.renderIncomeAnalysis(["2026-12","2027-01"]);assert.equal(analysis.hidden,false);assert.ok(analysis.innerHTML.includes('data-cash-month="2026-12"')&&analysis.innerHTML.includes('data-cash-month="2027-01"'));
  window.KakeiboPersonalFinance.setTransactions([t(1,"2026-12-01",50000)],"2027-01");assert.ok(!cash.innerHTML.includes("30,000")&&!cash.innerHTML.includes("50,000"));
  window.KakeiboPersonalFinance.setTransactions([t(1,"2026-12-01",50000)],"2026-12");assert.ok(cash.innerHTML.includes("30,000"));
@@ -90,6 +90,8 @@ test("cash summary shares income records, counts actual payments once and exclud
   {kind:"income",payload:{date:"2027-01-15",amount:50000}}];
  assert.deepEqual(C.cashSummary(ts,rs,"2026-12"),{income:315000,expense:75000,reimbursements:30000,balance:270000,incomeCount:2});
  assert.deepEqual(C.cashSummary(ts,rs,"2027-01"),{income:50000,expense:0,reimbursements:5000,balance:55000,incomeCount:1});
+ assert.equal(C.sum(C.cashSettlementRows(ts,rs,"2026-12"),p=>p.amount),30000);
+ assert.equal(C.sum(C.cashSettlementRows(ts,rs,"2027-01"),p=>p.amount),5000);
  assert.equal(C.incomeCash({date:"2026-12-01",amount:100000,cashAmount:73500,withholding:3000}),73500);
  assert.equal(C.incomeCash({date:"",amount:100000}),0);
 });
