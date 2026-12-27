@@ -45,7 +45,7 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  const code=fs.readFileSync(path.join(__dirname,"../../personal-finance.js"),"utf8");
  const els=[];
  const el=()=>({id:"",innerHTML:"",textContent:"",open:false,tagName:"DIV",events:{},appendChild(x){els.push(x)},addEventListener(k,f){this.events[k]=f}});
- const money=el(),label=el(),home=el(),ledger=el(),analysis=el();home.id="personalFinanceHomeNet";ledger.id="personalIncomeLedger";analysis.id="personalIncomeAnalysis";els.push(ledger,analysis);
+ const money=el(),label=el(),home=el(),ledger=el(),analysis=el(),ledgerView=el();home.id="personalFinanceHomeNet";ledger.id="personalIncomeLedger";analysis.id="personalIncomeAnalysis";ledgerView.id="ledgerListView";ledgerView.insertBefore=x=>els.push(x);els.push(ledger,analysis,ledgerView);
  const rs=[{id:"tx:1",kind:"transaction",transaction_id:1,payload:{parts:[part("a",50000,{activity:"advance",tax:"advance",expected:50000})]},updated_at:"2026-12-01T00:00:00Z"},{id:"advance",kind:"income",payload:{type:"advance",title:"TEST 立替金回収",date:"2026-12-03",cashAmount:30000,amount:30000}},{id:"fixed-rent",kind:"recurring",payload:{type:"activityFixed",title:"TEST固定家賃",activityCategory:"TEST固定家賃",amount:60000,start:"2020-01"}}];
  const document={dispatchEvent(){},createElement:()=>el(),querySelector:s=>s.includes("data-screen")?money:label,body:el(),getElementById:s=>s===home.id?home:els.find(x=>x.id===s)};
  const db={hasPersonalUnlock:()=>true,client:{from:table=>{assert.equal(table,"personal_finance_records");return {select:()=>({order:()=>({range:async()=>({data:rs})})})}}}};
@@ -54,6 +54,8 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  window.KakeiboPersonalFinance.setTransactions([t(1,"2026-12-01",50000),{...t(2,"2026-12-01",90000,"shared"),merchant_name:"SHARED_SENTINEL"}],"2026-12");
  await window.KakeiboPersonalFinance.show();
  const root=els.find(x=>x.id==="personalFinance");
+ assert.ok(!els.some(x=>x.textContent==="立替金・返金"),"legacy advance/refund dialog entry is absent");
+ assert.ok(!code.includes("function openAdvanceList("),"legacy dialog is removed");
  for(const [key,expected] of [["business","毎月の予定"],["activity","今年度の活動経費予算"],["income","勘定科目別"],["tax","立替金台帳"],["docs","原本一括ZIP"]]){
   await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:key}})}});
   assert.ok(root.innerHTML.includes(expected),key);assert.deepEqual([...root.innerHTML.matchAll(/data-pf-action="tab" data-id="([^"]+)" aria-pressed=/g)].map(m=>m[1]),["activity","business","tax"]);assert.ok(!root.innerHTML.includes("SHARED_SENTINEL"));
