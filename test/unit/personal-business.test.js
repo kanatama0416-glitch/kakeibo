@@ -59,7 +59,7 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
  assert.ok(!code.includes("function openAdvanceList("),"legacy dialog is removed");
  for(const [key,expected] of [["business","毎月の予定"],["activity","今年度の活動経費予算"],["income","勘定科目別"],["tax","立替金台帳"],["docs","原本一括ZIP"]]){
   await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:key}})}});
-  assert.ok(root.innerHTML.includes(expected),key);assert.deepEqual([...root.innerHTML.matchAll(/data-pf-action="tab" data-id="([^"]+)" aria-pressed=/g)].map(m=>m[1]),["activity","business","tax"]);assert.ok(!root.innerHTML.includes("SHARED_SENTINEL"));
+  assert.ok(root.innerHTML.includes(expected),key);if(key==="tax"){assert.match(root.innerHTML,/年間精算額<\/span><strong>¥30,000/);assert.match(root.innerHTML,/年末残高<\/span><strong>¥20,000/);}assert.deepEqual([...root.innerHTML.matchAll(/data-pf-action="tab" data-id="([^"]+)" aria-pressed=/g)].map(m=>m[1]),["activity","business","tax"]);assert.ok(!root.innerHTML.includes("SHARED_SENTINEL"));
  }
  assert.ok(home.innerHTML.includes("50,000"));assert.equal(label.textContent,"事業管理");
  await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:"activity"}})}});
@@ -146,4 +146,25 @@ test("activity budget separates cumulative spending through this month from futu
  assert.equal(C.activityBudgetSummary(xs,records,2026,"2026-12","Rent").cumulative,36774+60000*2);
  assert.equal(C.activityBudgetSummary(xs,records,2026,"2027-04").cumulative,s.forecast);
  assert.equal(C.activityBudgetSummary(xs,records,2027,"2026-12").cumulative,0);
+});
+
+
+test("activity expense and advance income auto-classifies and settles on receipt date",()=>{
+ const records=[
+  {id:"activity",kind:"income",payload:{title:"10月分 活動経費",type:"business",date:"2026-12-05",accrualDate:"2026-10-31",amount:30000,cashAmount:28000}},
+  {id:"advance",kind:"income",payload:{title:"立替金",type:"other",date:"2027-01-05",amount:5000}},
+  {id:"explicit",kind:"income",payload:{title:"精算",type:"advance",date:"2026-12-10",amount:2000}},
+  {id:"unpaid",kind:"income",payload:{title:"活動経費",type:"business",date:"",accrualDate:"2026-12-31",amount:99999}},
+  {id:"fee",kind:"income",payload:{title:"報酬",type:"business",date:"2026-12-05",amount:100000}},
+  tx(1,[part("a",50000,{activity:"advance",tax:"advance",expected:50000})]),
+  batch("payment","2026-12-15","payment",[{key:"1:a",amount:10000}])
+ ];
+ const ts=[t(1,"2026-12-01",50000)],xs=C.entries(ts,records);
+ const a=C.annual(xs,records,2026),b=C.annual(xs,records,2027);
+ assert.deepEqual([a.added,a.settled,a.closing,a.biz,a.profit],[50000,40000,10000,100000,100000]);
+ assert.deepEqual(a.advanceIncomes.map(r=>r.id),["activity","explicit"]);
+ assert.deepEqual([b.opening,b.settled,b.closing],[10000,5000,5000]);
+ assert.deepEqual(C.cashSummary(ts,records,"2026-12"),{income:100000,expense:50000,reimbursements:40000,balance:90000,incomeCount:3});
+ assert.equal(C.incomeType({title:"活動経費",type:"business"}),"advance");
+ assert.equal(C.incomeType({title:"報酬",type:"business"}),"business");
 });
