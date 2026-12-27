@@ -309,7 +309,7 @@
 
   // 固定費の追加・変更。id があれば変更（開始月は変えない）。入力は lib/recurring.js の validate() と同じ形。
   async function saveRecurringExpense(input) {
-    var error = window.KakeiboRecurring.validate(input);
+    var error = window.KakeiboRecurring.validate(input, personal);
     if (error) throw new Error("固定費の入力を確認してください。（" + error + "）");
 
     var categoryId = null;

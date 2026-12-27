@@ -74,7 +74,7 @@
     .personal-ledger .pf-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#ede4f3;border:1px solid #e1d1e9;border-radius:16px;padding:4px;gap:2px;margin:0 0 18px}
     .personal-ledger .pf-tabs button{background:transparent;border:0;border-radius:12px;color:#78518f;font-weight:700;font-size:12px;min-height:44px;padding:7px 2px}
     .personal-ledger .pf-tabs button[aria-pressed="true"]{background:#78518f;color:white}
-    .personal-ledger #personalIncomeLedger,.personal-ledger #personalIncomeAnalysis{margin:12px 0 18px;min-width:0}
+    .personal-ledger #personalIncomeLedger,.personal-ledger #personalIncomeAnalysis,.personal-ledger #personalRecurringLedger{margin:12px 0 18px;min-width:0}
     .personal-ledger .pf-cash-card{border:1px solid #e8dfec;background:#fff;border-radius:16px;padding:13px;margin-bottom:10px}
     .personal-ledger .pf-cash-card .pf-toolbar{margin:0 0 8px}
     .personal-ledger .pf-cash-card .pf-row{margin:6px 0}
@@ -384,7 +384,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
 .personal-simple-type[data-personal-type="活動経費"]{color:#75518b;background:#efe5f5}
 .personal-simple-type[data-personal-type="事業経費"]{color:#426b58;background:#e9f2ec}
 </style>
-  <link rel="stylesheet" href="./personal-ui.css?v=20261227-DESKTOP1">
+  <link rel="stylesheet" href="./personal-ui.css?v=20261227-FIXED1">
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -563,6 +563,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
             </button>
           </div>
           <section id="personalIncomeLedger" class="personal-cost-only" aria-label="収入"></section>
+          <section id="personalRecurringLedger" class="personal-cost-only" aria-label="毎月の固定費"></section>
           <div class="chips ledger-filters" aria-label="明細の絞り込み">
             <button class="chip active" data-filter="all">すべて</button>
             <button class="chip" data-filter="shared">共同</button>
@@ -1243,6 +1244,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261227-FIXEDACT1"></script>
+  <script src="./boot.js?v=20261227-FIXED1"></script>
 </body>
 </html>

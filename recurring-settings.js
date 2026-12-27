@@ -55,7 +55,10 @@
     if (!listDialog || !formDialog || !form) return null;
 
     var amountInput = el("recurringAmount");
-    var splitEditor = root.KakeiboSplitEditor.create({
+    var personalMode = root.KAKEIBO_PERSONAL_MODE === true;
+    var summaryEl = personalMode ? el("personalRecurringLedger") : null;
+    el("recurringSplit").hidden = personalMode;
+    var splitEditor = personalMode ? null : root.KakeiboSplitEditor.create({
       container: el("recurringSplit"),
       amountInput: amountInput,
       memberName: options.memberName,
@@ -73,6 +76,7 @@
     }
 
     function splitSummary(t) {
+      if (personalMode) return "個人の支出";
       if (t.scope === "advance") {
         return options.memberName(t.payer) + "が" + options.memberName(Split.otherMember(t.payer)) + "の分を立替";
       }
@@ -106,6 +110,20 @@
       var noticeEl = el("recurringListNotice");
       noticeEl.textContent = notice || "";
       noticeEl.classList.toggle("hidden", !notice);
+    }
+
+    // Personal mode: a compact fixed-expense section on the transaction screen.
+    function renderSummary(offline) {
+      if (!summaryEl) return;
+      var items = templates();
+      var total = items.filter(function(t){ return t.active; }).reduce(function(a,t){ return a + Number(t.amount || 0); },0);
+      var disabled = offline ? ' disabled' : '';
+      summaryEl.innerHTML = '<div class="pf-cash-card"><div class="pf-toolbar"><h3>毎月の固定費</h3><button class="soft-button" type="button" data-add-fixed data-online-only'+disabled+'>＋ 追加</button></div>' +
+        '<div class="pf-stat"><span>月額合計</span><strong>'+yen(total)+'</strong></div>' +
+        (items.length ? items.map(function(t){
+          var status = statusLabel(t);
+          return '<button class="pf-row" type="button" data-edit-fixed="'+Number(t.id)+'" data-online-only'+disabled+'><span><strong>'+escapeHtml(t.name)+'</strong><small>'+escapeHtml(dayLabel(t.day_of_month)+(status?" ・ "+status:""))+'</small></span><b>'+yen(t.amount)+'</b><span aria-hidden="true">›</span></button>';
+        }).join("") : '<p class="pf-note">家賃など、毎月自動登録する支出を追加できます。</p>')+'</div>';
     }
 
     function fillCategoryOptions(selected) {
@@ -152,7 +170,7 @@
       el("recurringMemo").value = editing ? (template.memo || "") : "";
       el("deleteRecurringButton").classList.toggle("hidden", !editing);
       el("recurringEditNote").classList.toggle("hidden", !editing);
-      splitEditor.setState(editing ? Split.fromTransaction(template) : null);
+      if (splitEditor) splitEditor.setState(editing ? Split.fromTransaction(template) : null);
       setFormError("");
       if (listDialog.open) listDialog.close();
       formDialog.showModal();
@@ -160,7 +178,7 @@
 
     function readForm() {
       var amount = Number(amountInput.value);
-      var splitState = splitEditor.getState();
+      var splitState = splitEditor ? splitEditor.getState() : null;
       var input = {
         id: el("recurringId").value ? Number(el("recurringId").value) : null,
         name: el("recurringName").value,
@@ -171,6 +189,12 @@
         memo: el("recurringMemo").value,
         active: activeValue()
       };
+      if (personalMode) {
+        input.scope = "mine";
+        input.payer = "me";
+        input.me_share_amount = null;
+        return { input:input, error:Recurring.validate(input, true) };
+      }
       if (Split.kindOf(splitState) === "personal") {
         input.scope = "personal";
         return { input: input, error: "SCOPE_PERSONAL" };
@@ -264,7 +288,13 @@
     form.addEventListener("submit", save);
     el("deleteRecurringButton").addEventListener("click", remove);
 
-    return { renderList: renderList };
+    if (summaryEl) summaryEl.addEventListener("click", function(event){
+      var add = event.target.closest("[data-add-fixed]");
+      if (add && !add.disabled) { openForm(null); return; }
+      var row = event.target.closest("[data-edit-fixed]");
+      if (row && !row.disabled) { var item = findTemplate(row.getAttribute("data-edit-fixed")); if (item) openForm(item); }
+    });
+    return { renderList: renderList, renderSummary:renderSummary };
   }
 
   // アプリを開いたときに、まだ入れていない月の固定費を入れる。入れた件数を返す（失敗しても起動は続ける）。

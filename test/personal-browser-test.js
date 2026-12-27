@@ -115,6 +115,47 @@ try{
  assert((await window.fixtureDownloads.at(-1).text()).includes("源泉徴収"),"annual CSV generated");
  assert(!$("#personalFinance").innerText.includes("SHARED_SENTINEL"),"shared fixture not displayed");
  tab("activity");expand("予算・年度別集計");assert($("#personalFinance").innerText.includes("未設定")&&!$("#personalFinance").innerText.includes("¥-50,000"),"unset budget is not a negative balance");
+ // Exercise the personal fixed-expense section using the actual HTML and dummy data only.
+ for(const id of ["personalRecurringLedger","recurringSettingsButton","recurringListDialog","recurringFormDialog"]){
+  document.body.appendChild(document.importNode(parsed.getElementById(id),true));
+ }
+ const fixedData={categories:[{name:"家賃"}],recurring_expenses:[]};let fixedRows=[],fixedMonth="2026-12",controller;
+ const fixedDb={
+  async saveRecurringExpense(input){
+   if(window.KakeiboRecurring.validate(input,true))throw Error("invalid personal recurring input");
+   const old=fixedData.recurring_expenses.find(t=>t.id===input.id);
+   const t={...old,...input,id:input.id||1,start_month:input.start_month+"-01"};
+   if(old)fixedData.recurring_expenses=fixedData.recurring_expenses.map(x=>x.id===t.id?t:x);else fixedData.recurring_expenses.push(t);
+   return t;
+  },
+  async generateRecurringExpenses(){
+   let count=0;
+   for(const t of fixedData.recurring_expenses){
+    for(const month of window.KakeiboRecurring.monthsToGenerate(t,fixedMonth)){
+     fixedRows.push(window.KakeiboRecurring.transactionFor(t,month));t.last_generated_month=month+"-01";count++;
+    }
+   }
+   return count;
+  },
+  async deleteRecurringExpense(id){fixedData.recurring_expenses=fixedData.recurring_expenses.filter(t=>t.id!==id);}
+ };
+ controller=window.KakeiboRecurringSettings.create({db:()=>fixedDb,data:()=>fixedData,currentMonth:()=>fixedMonth,reload:async()=>controller.renderSummary(false)});
+ controller.renderSummary(false);
+ assert($("#personalRecurringLedger").innerText.includes("毎月の固定費"),"personal fixed expenses section");
+ click("#personalRecurringLedger [data-add-fixed]");
+ assert($("#recurringSplit").hidden,"personal recurring form does not show shared split");
+ set("recurringName","TEST 家賃");set("recurringAmount",70000);set("recurringDay",27);set("recurringCategory","家賃");set("recurringStartMonth","2026-12");
+ $("#recurringForm").requestSubmit();await until(()=>$("#recurringListDialog").open,"save recurring rent");
+ assert(fixedRows.length===1&&fixedRows[0].scope==="mine"&&fixedRows[0].date==="2026-12-27","monthly personal expense enters ledger as mine");
+ assert($("#personalRecurringLedger").innerText.includes("70,000")&&$("#personalRecurringLedger").innerText.includes("毎月27日"),"fixed expense amount and day visible");
+ assert(await fixedDb.generateRecurringExpenses()===0,"no duplicate in the same month");
+ fixedMonth="2027-01";assert(await fixedDb.generateRecurringExpenses()===1&&fixedRows.at(-1).date==="2027-01-27","next month generated once");
+ $("#recurringListDialog").close();click("#personalRecurringLedger [data-edit-fixed]");
+ assert($("#recurringAmount").value==="70000","fixed expense is editable");set("recurringAmount",71000);
+ $("#recurringForm").requestSubmit();await until(()=>$("#recurringListDialog").open,"edit recurring rent");
+ assert(fixedRows.length===2&&fixedRows[0].amount===70000&&$("#personalRecurringLedger").innerText.includes("71,000"),"edit does not change old expenses");
+ $("#recurringListDialog").close();controller.renderSummary(true);
+ assert($("#personalRecurringLedger [data-add-fixed]").disabled,"fixed expense offline control disabled");
  result.textContent="TEST_PASS "+passed.length+" "+passed.join(" | ");
 }catch(err){result.textContent="TEST_FAIL "+(err.stack||err)+" | "+passed.join(" | ");}
 })();

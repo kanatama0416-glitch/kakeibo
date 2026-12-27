@@ -205,6 +205,11 @@ html.personal-ledger .demo-period-presets button[aria-pressed=true] {background:
   }
   html.personal-ledger #ledgerListView .latest-import-card { grid-area: import; margin: 0; }
   html.personal-ledger #personalIncomeLedger { grid-area: income; margin: 0; }
+  html.personal-ledger #ledgerListView:not(.hidden):has(#personalRecurringLedger) {
+    grid-template-areas: "import filters" "income list" "fixed list" "advance list" ". empty";
+    grid-template-rows: auto auto auto 1fr auto;
+  }
+  html.personal-ledger #personalRecurringLedger { grid-area: fixed; margin: 0; }
   html.personal-ledger #ledgerListView > .soft-button { grid-area: advance; margin: 0; }
   html.personal-ledger #ledgerListView .ledger-filters {
     grid-area: filters; align-self: center; margin: 0; min-height: 44px;

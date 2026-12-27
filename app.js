@@ -2935,6 +2935,7 @@
   function render() {
     var summary = calculateSummary();
     renderOfflineState();
+    if (personalMode && recurringSettings) recurringSettings.renderSummary(state.offlineMode);
 
     var selectedMonthLabel = monthLabel(state.currentMonth);
     renderImportReminder();
@@ -4492,7 +4493,7 @@
   });
 
   // 設定 →「毎月の固定費」（recurring-settings.js）。
-  window.KakeiboRecurringSettings.create({
+  var recurringSettings = window.KakeiboRecurringSettings.create({
     db:function () { return window.kakeiboDb; },
     data:function () { return state.data; },
     memberName:memberName,

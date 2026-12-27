@@ -79,3 +79,17 @@ test("transactionFor: 1か月分の支出", () => {
   assert.equal(tx.status, "confirmed");
   assert.equal(tx.me_share_amount, null);
 });
+
+
+test("personal fixed expense validates and generates a mine transaction without changing shared settings", () => {
+  const input={name:"家賃",amount:70000,day_of_month:27,start_month:"2026-12",scope:"mine",payer:"me",me_share_amount:null,memo:""};
+  assert.equal(recurring.validate(input,true),"");
+  assert.equal(recurring.validate(input),"SCOPE_PERSONAL");
+  assert.equal(recurring.validate({...input,scope:"shared"},true),"SCOPE_PERSONAL");
+  assert.equal(recurring.validate({...input,payer:"partner"},true),"PAYER_INVALID");
+  assert.equal(recurring.validate({...input,me_share_amount:100},true),"SPLIT_OUT_OF_RANGE");
+  const t=recurring.transactionFor({...input,id:7,category_name:"家賃"},"2026-12");
+  assert.equal(t.scope,"mine");assert.equal(t.payer,"me");assert.equal(t.me_share_amount,null);
+  assert.equal(t.date,"2026-12-27");assert.equal(t.amount,70000);
+  assert.deepEqual(recurring.monthsToGenerate({...input,active:true,start_month:"2026-12-01",last_generated_month:"2026-12-01"},"2027-02"),["2027-01","2027-02"]);
+});
