@@ -13,6 +13,9 @@
  await until(()=>$(".demo-period-nav")&&$("#personalFinance")?.textContent.includes("今年度の活動経費予算"),"demo startup");
  W().alert=m=>{throw Error("Unexpected alert: "+m)};
  assert(D().title==="家計簿（デモ）","title");
+ assert(W().getComputedStyle($('.topbar')).display==="none","personal header does not occupy a row");
+ assert($('#monthSelect').parentElement.matches('.settlement-card-head'),"home month selector stays within summary");
+
  assert(!W().supabase&&!Array.from(D().scripts).some(x=>/config\.js|supabase-client\.js|auth\.js/.test(x.src)),"no production client");
  assert((await transactions()).length===108,"108 sample transactions");
  // Check the shared responsive CSS at desktop and mobile widths without altering data.
@@ -24,6 +27,10 @@
  assert(rect('.screen.active').width>=850,"desktop home uses available width");
  click('.nav-item[data-go="transactions"]');await delay();
  assert(rect('.screen.active').width>=850&&rect('#allTransactions').left>rect('.latest-import-card').right,"desktop ledger has two columns");
+ assert(rect('.topbar').height===0&&rect('main').top<65,"desktop content starts without header gap");
+ assert($('#monthSelect').parentElement.matches('.personal-ledger-toolbar')&&rect('#monthSelect').height>0,"month selector remains usable beside ledger tabs");
+ assert(!$('#monthSelect').selectedOptions[0].textContent.includes('月分'),"compact month label");
+
  assert(rect('.ledger-add-fixed').width>=180,"desktop expense action stays accessible");
  click('.nav-item[data-go="analysis"]');await delay();
  assert(rect('#personalAnalysisDetails').left>rect('.analysis-summary-card').right,"desktop donut and details side by side");
@@ -36,6 +43,14 @@
  frame.style.width="390px";await until(()=>W().innerWidth<=400,"mobile viewport");await delay();
  click('.nav-item[data-go="transactions"]');await delay();
  assert(W().getComputedStyle($('.bottom-nav')).position==="fixed"&&W().getComputedStyle($('#ledgerListView')).display!=="grid","mobile navigation and ledger remain unchanged");
+ assert(rect('.topbar').height===0&&rect('main').top<65,"mobile content starts without header gap");
+ assert(rect('#monthSelect').height>=44&&rect('#monthSelect').top<rect('.ledger-tabs').bottom,"mobile month selector shares tab row");
+ const originalMonth=$('#monthSelect').value;
+ const alternateMonth=[...$('#monthSelect').options].find(x=>x.value!==originalMonth)?.value;
+ if(alternateMonth){set('#monthSelect',alternateMonth);assert($('#monthSelect').value===alternateMonth,"month filter can still change");set('#monthSelect',originalMonth);}
+ click('[data-ledger-view="category"]');await delay();assert(rect('#monthSelect').height===0,"category period uses its own controls");
+ click('[data-ledger-view="list"]');await delay();assert(rect('#monthSelect').height>0,"returning to ledger restores month filter");
+
  click('.nav-item[data-go="home"]');await delay();
 
  // Exercise the actual personal entry form before the older UI regression checks.

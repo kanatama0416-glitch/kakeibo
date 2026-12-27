@@ -3483,6 +3483,26 @@
 
   }
 
+  // Keep one month selector and move it into the appropriate screen in personal mode.
+  // The shared ledger keeps its existing top bar and controls.
+  function placePersonalMonthSelect(screen) {
+    if (!personalMode) return;
+    var select = document.getElementById("monthSelect");
+    var tabs = document.querySelector('[data-screen="transactions"] .ledger-tabs');
+    if (!select || !tabs) return;
+    var toolbar = tabs.parentElement;
+    if (!toolbar.classList.contains("personal-ledger-toolbar")) {
+      toolbar = document.createElement("div");
+      toolbar.className = "personal-ledger-toolbar";
+      tabs.before(toolbar);
+      toolbar.appendChild(tabs);
+    }
+    var destination = screen === "home"
+      ? document.querySelector('[data-screen="home"] .settlement-card-head') || toolbar
+      : toolbar;
+    if (select.parentElement !== destination) destination.appendChild(select);
+  }
+
   function initMonthSelect() {
     var select = document.getElementById("monthSelect");
     if (!select) return;
@@ -3495,7 +3515,7 @@
 
     while (key <= endMonth && guard < 120) {
       options.push('<option value="' + key + '">' +
-        key.split("-")[0] + "年" + Number(key.split("-")[1]) + "月分</option>");
+        (personalMode ? key.replace("-", "/") : fullMonthLabel(key) + "分") + "</option>");
       key = addMonths(key, 1);
       guard += 1;
     }
@@ -3505,6 +3525,8 @@
       state.currentMonth = endMonth;
     }
     select.value = state.currentMonth;
+    var activeScreen = document.querySelector(".screen.active");
+    placePersonalMonthSelect(activeScreen ? activeScreen.getAttribute("data-screen") : "home");
   }
 
   function isIOSViewport() {
@@ -3589,6 +3611,7 @@
     });
     var shell = document.getElementById("appShell");
     if (shell) shell.setAttribute("data-current-screen", screen);
+    placePersonalMonthSelect(screen);
     var title = document.getElementById("topbarScreenTitle");
     if (title) {
       title.classList.toggle("hidden", screen !== "transactions");

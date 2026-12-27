@@ -374,3 +374,36 @@ html.personal-ledger #personalIncomeAnalysis[hidden] {display:none!important}
   html.personal-ledger #personalFinanceHomeCash .pf-home-cash-metrics {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   html.personal-ledger #personalFinanceHomeCash .pf-home-cash-metrics .pf-cash-value:last-child {grid-column:auto}
 }
+
+/* The personal ledger needs no separate brand/title row. Its month picker
+   lives alongside existing controls, so it never consumes a header row. */
+html.personal-ledger .app-shell > .topbar { display: none !important; }
+html.personal-ledger .app-shell { padding-top: env(safe-area-inset-top); }
+html.personal-ledger .personal-ledger-toolbar {
+  display: flex; align-items: center; gap: 6px;
+  margin: 3px 0 14px; min-width: 0;
+}
+html.personal-ledger .personal-ledger-toolbar .ledger-tabs {
+  flex: 1 1 auto; min-width: 0; margin: 0;
+}
+html.personal-ledger .personal-ledger-toolbar .ledger-tab {
+  min-width: 0; padding-inline: 5px; white-space: nowrap;
+}
+html.personal-ledger #monthSelect {
+  flex: 0 0 auto; width: 99px; max-width: 38%; min-height: 44px;
+  padding: 6px 5px; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+html.personal-ledger .app-shell:is([data-ledger-view="history"], [data-ledger-view="category"]) .personal-ledger-toolbar #monthSelect {
+  display: none;
+}
+@media (max-width: 350px) {
+  html.personal-ledger .personal-ledger-toolbar .ledger-tab { font-size: 11px; padding-inline: 3px; }
+  html.personal-ledger #monthSelect { width: 94px; }
+}
+@media (min-width: 960px) {
+  html.personal-ledger .app-shell:not(.hidden) { grid-template-rows: auto auto 1fr; }
+  html.personal-ledger .app-shell > #offlineBanner { grid-row: 1; }
+  html.personal-ledger .app-shell > #testModeBanner { grid-row: 2; }
+  html.personal-ledger .app-shell > main { grid-row: 3; padding-top: 10px; }
+  html.personal-ledger .app-shell > .bottom-nav { grid-row: 3; top: 10px; }
+}
