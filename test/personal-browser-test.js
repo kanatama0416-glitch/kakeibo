@@ -201,6 +201,9 @@ try{
  controller=window.KakeiboRecurringSettings.create({db:()=>fixedDb,data:()=>fixedData,currentMonth:()=>fixedMonth,reload:async()=>controller.renderSummary(false)});
  controller.renderSummary(false);
  assert($("#personalRecurringLedger").innerText.includes("毎月の固定費"),"personal fixed expenses section");
+ assert(!$("#personalRecurringLedger details").open,"fixed expenses initially collapsed");
+ click("#personalRecurringLedger summary");
+ assert($("#personalRecurringLedger details").open,"fixed expenses expand on click");
  click("#personalRecurringLedger [data-add-fixed]");
  assert($("#recurringSplit").hidden,"personal recurring form does not show shared split");
  set("recurringName","TEST 家賃");set("recurringAmount",70000);set("recurringDay",27);set("recurringCategory","家賃");set("recurringStartMonth","2026-12");
@@ -215,6 +218,8 @@ try{
  assert(fixedRows.length===2&&fixedRows[0].amount===70000&&$("#personalRecurringLedger").innerText.includes("71,000"),"edit does not change old expenses");
  $("#recurringListDialog").close();controller.renderSummary(true);
  assert($("#personalRecurringLedger [data-add-fixed]").disabled,"fixed expense offline control disabled");
+ click("#personalRecurringLedger summary");
+ assert(!$("#personalRecurringLedger details").open&&$("#personalRecurringLedger").innerText.includes("71,000")&&!$("#personalRecurringLedger").innerText.includes("毎月27日"),"collapsed fixed expenses show only total");
  result.textContent="TEST_PASS "+passed.length+" "+passed.join(" | ");
 }catch(err){result.textContent="TEST_FAIL "+(err.stack||err)+" | "+passed.join(" | ");}
 })();
