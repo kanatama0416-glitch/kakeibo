@@ -33,7 +33,16 @@
 
   function maxSelectableMonth() {
     var actual = actualMonthKey();
-    return actual < OPERATION_START_MONTH ? OPERATION_START_MONTH : actual;
+    var latest = actual < OPERATION_START_MONTH ? OPERATION_START_MONTH : actual;
+    if (!personalMode) return latest;
+    // Personal ledger: allow next month's income to be entered before the month begins.
+    latest = addMonths(latest, 1);
+    if (window.KakeiboPersonalFinance && window.KakeiboPersonalFinance.incomeMonths) {
+      window.KakeiboPersonalFinance.incomeMonths().forEach(function (month) {
+        if (/^\d{4}-\d{2}$/.test(month) && month > latest) latest = month;
+      });
+    }
+    return latest;
   }
 
   function defaultMonthKey() {
@@ -2205,7 +2214,7 @@
     var guard = 0;
 
     while (key <= end && guard < 120) {
-      options.push('<option value="' + key + '">' + fullMonthLabel(key) + '</option>');
+      options.push('<option value="' + key + '">' + fullMonthLabel(key) + (personalMode && key > actualMonthKey() ? "（予定）" : "") + '</option>');
       key = addMonths(key, 1);
       guard += 1;
     }
@@ -3515,7 +3524,7 @@
 
     while (key <= endMonth && guard < 120) {
       options.push('<option value="' + key + '">' +
-        (personalMode ? key.replace("-", "/") : fullMonthLabel(key) + "分") + "</option>");
+        (personalMode ? key.replace("-", "/") + (key > actualMonthKey() ? "（予定）" : "") : fullMonthLabel(key) + "分") + "</option>");
       key = addMonths(key, 1);
       guard += 1;
     }

@@ -55,24 +55,25 @@ function cashValue(label,value,cls,action){
  var tag=action?"button":"div";
  return '<'+tag+(action?' type="button" data-pf-action="'+action+'"':'')+' class="pf-cash-value '+(cls||"")+'"><span>'+e(label)+'</span><strong>'+e(yen(value))+'</strong>'+(action?'<i aria-hidden="true">›</i>':"")+'</'+tag+'>';
 }
-function cashGrid(a){
- return '<div class="pf-cash-grid">'+cashValue("収入（入金額）",a.income+a.reimbursements)+cashValue("支出（利用日）",a.expense)+cashValue("収支差額",a.balance,a.balance<0?"is-negative":"is-positive")+'</div>';
+function cashGrid(a,planned){
+ return '<div class="pf-cash-grid">'+cashValue(planned?"収入（予定）":"収入（入金額）",a.income+a.reimbursements)+cashValue("支出（利用日）",a.expense)+cashValue(planned?"収支見込み":"収支差額",a.balance,a.balance<0?"is-negative":"is-positive")+'</div>';
 }
 function renderIncomeLedger(){
  var el=incomeLedger;
- var title=(homeMonth?Number(homeMonth.slice(5))+"月の":"")+"収入";
+ var planned=homeMonth>todayMonth();
+ var title=(homeMonth?Number(homeMonth.slice(5))+"月の":"")+"収入"+(planned?"（予定）":"");
  var head='<div class="dialog-head"><h3 id="pfIncomeTitle">'+e(title)+'</h3><button type="button" data-pf-action="cash-close" aria-label="閉じる">×</button></div>';
  if(!loaded||!homeMonth){el.innerHTML='<div class="dialog-card">'+head+empty(error||"読み込み中…")+'</div>';return;}
  var rs=ofKind("income").filter(function(r){var v=p(r);return String(v.date||v.accrualDate||"").slice(0,7)===homeMonth;});
  var settlements=C.cashSettlementRows(txs,records,homeMonth);
  var a=C.cashSummary(txs,records,homeMonth);
  var count=rs.filter(function(r){return !!year(p(r).date);}).length+settlements.length;
- var rows=rs.map(function(r){var v=p(r);return {date:v.date||v.accrualDate||"",html:line(v.title,(v.date||v.accrualDate||"")+" ・ "+(v.date?"入金済":"未入金")+" ・ "+(incomeKinds[C.incomeType(v)]||"要確認"),v.date?"＋"+yen(C.incomeCash(v)):"未入金","cash-income",r.id)};});
+ var rows=rs.map(function(r){var v=p(r);return {date:v.date||v.accrualDate||"",html:line(v.title,(v.date||v.accrualDate||"")+" ・ "+(v.date?(planned?"入金予定":"入金済"):"未入金")+" ・ "+(incomeKinds[C.incomeType(v)]||"要確認"),v.date?"＋"+yen(C.incomeCash(v)):"未入金","cash-income",r.id)};});
  settlements.forEach(function(r){rows.push({date:r.date,html:'<div class="pf-row pf-cash-settlement"><span><strong>'+e(r.title)+'</strong><small>'+e(r.date+" ・ 精算入金（事業管理）")+'</small></span><b>＋'+yen(r.amount)+'</b></div>'});});
  rows.sort(function(a,b){return b.date.localeCompare(a.date);});
  var add='<button type="button" class="primary-button" data-pf-action="cash-income" data-online-only>＋ 収入を追加</button>';
  el.innerHTML='<div class="dialog-card pf-income-detail">'+head+
-   '<div class="pf-income-total"><span>入金済み '+count+'件</span><strong>'+yen(a.income+a.reimbursements)+'</strong></div>'+
+   '<div class="pf-income-total"><span>'+(planned?"登録済み ":"入金済み ")+count+'件</span><strong>'+yen(a.income+a.reimbursements)+'</strong></div>'+
    '<div class="pf-income-breakdown">'+stat("通常の収入",yen(a.income))+stat("立替金・精算入金",yen(a.reimbursements))+'</div>'+
    '<div class="pf-income-rows">'+(rows.map(function(r){return r.html;}).join("")||empty("この月の収入は未登録です。"))+'</div>'+
    '<div class="pf-income-footer">'+add+'</div></div>';
@@ -82,9 +83,9 @@ function renderHomeCash(){
  if(!loaded||!homeMonth){
    el.innerHTML='<div class="pf-home-cash-hero"><span>収支差額</span><strong>—</strong></div><div class="pf-home-cash-metrics">'+empty(error||"収支を読み込み中…")+'</div>';return;
  }
- var a=C.cashSummary(txs,records,homeMonth);
- el.innerHTML='<div class="pf-home-cash-hero '+(a.balance<0?"is-negative":"is-positive")+'"><span>収支差額</span><strong>'+e((a.balance>0?"+":"")+yen(a.balance))+'</strong></div>'+
-   '<div class="pf-home-cash-metrics pf-cash-grid">'+cashValue("収入（入金額）",a.income+a.reimbursements,"","cash-list")+cashValue("支出（利用日）",a.expense,"","cash-expenses")+'</div>';
+ var a=C.cashSummary(txs,records,homeMonth),planned=homeMonth>todayMonth();
+ el.innerHTML='<div class="pf-home-cash-hero '+(a.balance<0?"is-negative":"is-positive")+'"><span>'+(planned?"収支見込み":"収支差額")+'</span><strong>'+e((a.balance>0?"+":"")+yen(a.balance))+'</strong></div>'+
+   '<div class="pf-home-cash-metrics pf-cash-grid">'+cashValue(planned?"収入（予定）":"収入（入金額）",a.income+a.reimbursements,"","cash-list")+cashValue("支出（利用日）",a.expense,"","cash-expenses")+'</div>';
 }
 function renderIncomeAnalysis(months){
  if(Array.isArray(months))cashMonths=months.slice();
@@ -95,7 +96,7 @@ function renderIncomeAnalysis(months){
  if(!loaded){el.innerHTML='<div class="pf-cash-card">'+heading("月別収支の推移")+empty(error||"収支を読み込み中…")+'</div>';return;}
  var rows=cashMonths.map(function(m){return {month:m,totals:C.cashSummary(txs,records,m)};});
  el.innerHTML='<div class="pf-cash-card">'+heading("月別収支の推移")+
-   rows.map(function(row){return '<div class="pf-cash-month" data-cash-month="'+e(row.month)+'"><h4>'+e(row.month.replace("-","年")+"月")+'</h4>'+cashGrid(row.totals)+'</div>';}).join("")+'</div>';
+   rows.map(function(row){return '<div class="pf-cash-month" data-cash-month="'+e(row.month)+'"><h4>'+e(row.month.replace("-","年")+"月")+'</h4>'+cashGrid(row.totals,row.month>todayMonth())+'</div>';}).join("")+'</div>';
 }
 async function openCashIncome(k){
  if(navigator.onLine===false){alert("収入の登録・編集はオンラインで利用できます。");return;}
@@ -402,12 +403,15 @@ function editIncome(k,prefill){
    dialog.querySelector("#iAdvanceNote").hidden=!isAdvance;
    cashField.required=dateField.required=isAdvance;
    cashField.min=isAdvance?"1":"0";
-   dateField.closest("label").firstChild.nodeValue=isAdvance?"入金日":"入金日（未入金は空欄）";
+   var planned=String(dateField.value).slice(0,7)>todayMonth();
+   dateField.closest("label").firstChild.nodeValue=planned?"入金予定日":isAdvance?"入金日":"入金日（未入金は空欄）";
+   cashField.closest("label").firstChild.nodeValue=planned?"入金予定額（円）":"実際の入金額（円）";
    cashField.placeholder=isAdvance?"":"空欄なら総額−源泉徴収";
    if(isAdvance&&cashField.value===""&&v.date&&C.incomeCash(v)>0)cashField.value=String(C.incomeCash(v));
  }
  dialog.querySelector("#iTitle").addEventListener("input",syncIncomeType);
- typeField.addEventListener("change",syncIncomeType);syncIncomeType();
+ typeField.addEventListener("change",syncIncomeType);
+ dateField.addEventListener("change",syncIncomeType);syncIncomeType();
 }
 function editFixedActivity(k){
  var v=p(byId(k));
