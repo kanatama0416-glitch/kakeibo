@@ -53,6 +53,28 @@
 
  click('.nav-item[data-go="home"]');await delay();
 
+ // The demo must expose the current personal ledger's cash and income UI, but only modify mock data.
+ assert($("#personalFinanceHomeCash [data-pf-action='cash-list']")&&$("#personalRecurringLedger"),"latest income and recurring sections exist");
+ const homeIncome=$('#personalFinanceHomeCash [data-pf-action="cash-list"] strong').textContent;
+ const homeMonth=$('#monthSelect').value;
+ click('#personalFinanceHomeCash [data-pf-action="cash-list"]');
+ assert($("#personalIncomeLedger").open&&$("#pfIncomeMonth").value===homeMonth,"income opens with Home month");
+ const arbitraryMonth=W().KakeiboCore.addMonths(homeMonth,5);
+ set("#pfIncomeMonth",arbitraryMonth);
+ assert($("#pfIncomeMonth").value===arbitraryMonth&&$("#pfIncomeTitle").textContent.includes("予定"),"arbitrary future month and planned label");
+ click('#personalIncomeLedger [data-pf-action="cash-income"]:not([data-id])');
+ assert($("#iDate").value===arbitraryMonth+"-01","future date defaults to selected month");
+ set("#iTitle","TEST デモ収入");set("#iCash",45000);
+ $("#personalFinanceDialog form").requestSubmit();
+ await until(()=>!$("#personalFinanceDialog").open,"save demo income");
+ const income=(await records()).find(r=>r.kind==="income"&&r.payload.title==="TEST デモ収入");
+ assert(income&&income.payload.date===arbitraryMonth+"-01"&&income.payload.cashAmount===45000,"arbitrary future income saved in local demo");
+ assert($("#personalIncomeLedger").textContent.includes("45,000")&&$('#monthSelect').value===homeMonth&&$('#personalFinanceHomeCash [data-pf-action="cash-list"] strong').textContent===homeIncome,"income month independent of Home");
+ click('#personalIncomeLedger [data-id="'+income.id+'"]');
+ W().confirm=()=>true;click('#personalFinanceDialog [data-remove]');
+ await until(()=>!$("#personalFinanceDialog").open,"delete demo income");assert(!(await records()).some(r=>r.id===income.id),"demo income can be deleted");
+ click('#personalIncomeLedger [data-pf-action="cash-close"]');
+
  // Exercise the actual personal entry form before the older UI regression checks.
  async function enterPurpose(kind,amount,filename){
   // Respect the app’s 600ms post-dialog accidental-reopen guard.

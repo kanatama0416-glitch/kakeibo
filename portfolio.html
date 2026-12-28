@@ -12,7 +12,7 @@
   <meta name="apple-mobile-web-app-title" content="家計簿（デモ）">
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20260927-1508">
   <link rel="icon" type="image/png" href="./apple-touch-icon.png?v=20260927-1508">
-
+ 
   <link rel="stylesheet" href="./styles.css?v=20261129-PERSONAL7">
   <style>
     html.personal-ledger{--bg:#f6f1f9;--line:#e8dfed;--green:#78518f;--green-soft:#efe5f5;--shadow:0 8px 26px rgba(75,48,90,.07)}
@@ -77,6 +77,19 @@
     .personal-ledger .pf-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#ede4f3;border:1px solid #e1d1e9;border-radius:16px;padding:4px;gap:2px;margin:0 0 18px}
     .personal-ledger .pf-tabs button{background:transparent;border:0;border-radius:12px;color:#78518f;font-weight:700;font-size:12px;min-height:44px;padding:7px 2px}
     .personal-ledger .pf-tabs button[aria-pressed="true"]{background:#78518f;color:white}
+    .personal-ledger #personalIncomeAnalysis,.personal-ledger #personalRecurringLedger{margin:12px 0 18px;min-width:0}
+    .personal-ledger .pf-cash-card{border:1px solid #e8dfec;background:#fff;border-radius:16px;padding:13px;margin-bottom:10px}
+    .personal-ledger .pf-cash-card .pf-toolbar{margin:0 0 8px}
+    .personal-ledger .pf-cash-card .pf-row{margin:6px 0}
+    .personal-ledger .pf-cash-card .pf-note{margin:8px 0 0}
+    .personal-ledger .pf-cash-month{margin-top:10px;padding-top:10px;border-top:1px solid #e8dfec}
+    .personal-ledger .pf-cash-month h4{margin:0 0 5px;font-size:14px;color:#51495a}
+    .personal-ledger .pf-cash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+    .personal-ledger .pf-cash-value{background:#f6f2f8;border-radius:10px;padding:9px;display:grid;gap:4px;min-width:0}
+    .personal-ledger .pf-cash-value span{font-size:11px;color:#655a6d}
+    .personal-ledger .pf-cash-value strong{font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+    .personal-ledger .pf-cash-value.is-positive strong{color:#286550}
+    .personal-ledger .pf-cash-value.is-negative strong{color:#a03542}
     .personal-ledger .pf-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:19px 0 10px}
     .personal-ledger .pf-toolbar h3{margin:0;font-size:16px}
     .personal-ledger .pf-toolbar select{font:inherit;padding:9px;border:1px solid var(--line);border-radius:10px;background:white}
@@ -86,6 +99,11 @@
     .personal-ledger .pf-metric span{font-size:11px;color:var(--muted);line-height:1.45}
     .personal-ledger .pf-metric strong{font-size:clamp(16px,4.7vw,25px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
     .personal-ledger .pf-row{display:grid;grid-template-columns:minmax(0,1fr) auto 8px;align-items:center;gap:9px;text-align:left;width:100%;padding:13px 11px;border:1px solid var(--line);border-radius:14px;background:white;color:inherit;margin-bottom:7px;font:inherit}
+    .personal-ledger .pf-receipts{min-width:0;overflow-wrap:anywhere;color:inherit}
+    .personal-ledger .pf-receipts summary{cursor:pointer;padding:10px 0;font-weight:600}
+    .personal-ledger .pf-receipts small{display:block;margin:6px 0;color:var(--muted)}
+    .personal-ledger .pf-receipts .receipt-preview,.personal-ledger .pf-receipts .receipt-preview>div{grid-template-columns:minmax(0,1fr)}
+    .personal-ledger .pf-receipts .receipt-preview :is(img,canvas){max-height:60vh!important}
     .personal-ledger .pf-row>span:first-child{min-width:0;display:grid;gap:5px}
     .personal-ledger .pf-row strong{overflow-wrap:anywhere;font-size:13px}
     .personal-ledger .pf-row small{font-size:11px;color:var(--muted);line-height:1.4;overflow-wrap:anywhere}
@@ -135,7 +153,6 @@
     .personal-ledger [data-screen="analysis"] .personal-analysis-fixed-breakdown{margin-top:16px}
     .personal-ledger [data-screen="analysis"] .personal-analysis-fixed-breakdown .personal-cost-pair{display:none}
 
-    /* Epos-inspired, friendly compact category rows, personal analysis only. */
     .personal-ledger #personalAnalysisDetailsList{gap:7px;background:transparent;border:0;border-radius:0;overflow:visible}
     .personal-ledger #personalAnalysisDetailsList .personal-category-accordion,.personal-ledger #personalAnalysisDetailsList .personal-category-accordion:last-child{background:#fff;border:1px solid #e9e2ed;border-radius:15px;overflow:hidden}
     .personal-ledger #personalAnalysisDetailsList .personal-category-summary{grid-template-columns:38px minmax(0,1fr) auto 20px;gap:10px;padding:10px 12px;min-height:58px;align-items:center;transition:background .15s}
@@ -220,6 +237,7 @@
     .personal-ledger .pf-disclosure>summary::after{content:"＋";font-size:15px;color:#78518f}
     .personal-ledger .pf-disclosure[open]>summary::after{content:"−"}
     .personal-ledger .pf-disclosure-body{padding:0 0 12px}
+    html.personal-ledger #personalFinance .pf-budget-details:not([open]) > .pf-budget-detail-body{display:none}
     .personal-ledger #personalFinanceDialog .pf-edit-section{background:transparent;border:0;border-bottom:1px solid #e1d8e6;border-radius:0;padding:0 0 12px}
     .personal-ledger #personalFinanceDialog .pf-form-details .pf-disclosure-body{display:grid;gap:10px}
     .personal-ledger #personalFinanceDialog .pf-edit-section button[hidden]{display:none!important}
@@ -371,7 +389,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
 .personal-simple-type[data-personal-type="事業経費"]{color:#426b58;background:#e9f2ec}
 </style>
 <style>html.personal-ledger #personalLedgerLink,html.personal-ledger #environmentLink,html.personal-ledger #logoutButton,html.personal-ledger #merchantRuleScope,html.personal-ledger #merchantRuleScopeLabel{display:none!important}.demo-reset{margin:14px 0 0;width:100%;min-height:44px;border:1px solid #e8dfed;background:white;color:#78518f;border-radius:12px;font:inherit;font-weight:700}</style>
-  <link rel="stylesheet" href="./personal-ui.css?v=20261227-COMPACTHEADER1">
+  <link rel="stylesheet" href="./personal-ui.css?v=20261228-ANYMONTHINCOME1">
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -485,6 +503,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
           <h2 id="settlementAmount">—</h2>
           <div class="settlement-direction" id="settlementDirection">読み込み中…</div>
           <p id="settlementNote" class="settlement-note hidden"></p>
+          <section id="personalFinanceHomeCash" class="personal-cost-only" aria-label="月の収支" aria-live="polite"></section>
           <div id="personalFinanceHomeNet" class="personal-cost-only" aria-live="polite"></div>
           <img class="content-mascot home-coin-mascot" src="./assets/mascot-home-money.webp?v=20261003-NOLINE1" alt="" aria-hidden="true">
           <button class="white-button" type="button" data-open="breakdownDialog">内訳を見る</button>
@@ -549,6 +568,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
               <span class="latest-import-action-chevron" aria-hidden="true">›</span>
             </button>
           </div>
+          <section id="personalRecurringLedger" class="personal-cost-only" aria-label="毎月の固定費"></section>
           <div class="chips ledger-filters" aria-label="明細の絞り込み">
             <button class="chip active" data-filter="all">すべて</button>
             <button class="chip" data-filter="shared">共同</button>
@@ -665,6 +685,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
           </div>
           <p id="categoryTrendEmpty" class="chart-empty hidden">表示できる費目データがまだありません。</p>
         </article>
+        <section id="personalIncomeAnalysis" class="personal-cost-only" aria-label="月別収支の推移" hidden></section>
         <section id="personalAnalysisDetails" class="personal-cost-only" aria-label="選択した費目の明細">
           <div class="analysis-section-head">
             <div><h3 id="personalAnalysisDetailsTitle" class="section-title">費目の明細</h3><p id="personalAnalysisDetailsSummary" hidden style="display:none!important"></p></div>
@@ -1072,7 +1093,6 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
 <script>
 (function(){
 "use strict";
-
 function installPersonalPeriods(){
   const format=v=>v?Number(v.slice(0,4))+"年"+Number(v.slice(5))+"月":"";
   const rangeText=(a,b)=>a===b?format(a):(a.slice(0,4)===b.slice(0,4)?format(a)+"〜"+Number(b.slice(5))+"月":format(a)+"〜"+format(b));
@@ -1150,6 +1170,61 @@ installPersonalPeriods();
         const move=document.getElementById("moveToInitialExpenseButton");move.hidden=true;move.tabIndex=-1;
       }
       const dialog=form.closest("dialog");
+      if(editing){
+        // Safari may scroll the page when native dialog focus is restored or the keyboard closes.
+        // Keep the ledger's original position, not the dialog's internal scroll position.
+        let origin=null, stopRestore=()=>{};
+        const nativeShow=dialog.showModal.bind(dialog), nativeClose=dialog.close.bind(dialog);
+        const restore=()=>{
+          const saved=origin;origin=null;
+          if(!saved)return;
+          stopRestore();
+          let active=true,frame=0,timer=0;
+          const viewport=window.visualViewport;
+          const apply=()=>{
+            if(!active||document.querySelector("dialog[open]"))return;
+            window.scrollTo({left:saved.x,top:saved.y,behavior:"instant"});
+          };
+          const stop=()=>{
+            active=false;cancelAnimationFrame(frame);clearTimeout(timer);
+            viewport?.removeEventListener("resize",apply);
+            window.removeEventListener("pointerdown",stop,true);
+            window.removeEventListener("touchstart",stop,true);
+            window.removeEventListener("wheel",stop,true);
+            window.removeEventListener("keydown",stop,true);
+          };
+          stopRestore=stop;
+          // Native focus restoration happens during close; focus without scrolling afterwards.
+          if(saved.opener?.isConnected&&saved.opener!==document.body){
+            try{saved.opener.focus({preventScroll:true});}catch(_){}
+          }
+          apply();
+          frame=requestAnimationFrame(()=>{apply();frame=requestAnimationFrame(apply);});
+          viewport?.addEventListener("resize",apply);
+          window.addEventListener("pointerdown",stop,true);
+          window.addEventListener("touchstart",stop,true);
+          window.addEventListener("wheel",stop,true);
+          window.addEventListener("keydown",stop,true);
+          timer=setTimeout(stop,650);
+        };
+        dialog.showModal=function(){
+          if(dialog.open)return nativeShow();
+          stopRestore();
+          const saved={x:window.scrollX,y:window.scrollY,opener:document.activeElement};
+          origin=saved;
+          try{return nativeShow();}catch(error){origin=null;throw error;}
+        };
+        dialog.close=function(...args){
+          if(!dialog.open)return nativeClose(...args);
+          const focused=document.activeElement;
+          if(dialog.contains(focused)&&focused.matches("input,textarea,select,[contenteditable]"))focused.blur();
+          const result=nativeClose(...args);
+          restore();
+          return result;
+        };
+        // Escape and browser-native dismissal bypass the JavaScript close wrapper.
+        dialog.addEventListener("close",()=>{if(!dialog.open)restore();});
+      }
       new MutationObserver(()=>{if(dialog.open){body.scrollTop=0;requestAnimationFrame(()=>{if(dialog.open)body.scrollTop=0;});}}).observe(dialog,{attributes:true,attributeFilter:["open"]});
     }
     layoutPersonalEntry("classifyForm");layoutPersonalEntry("manualExpenseForm");
@@ -1173,6 +1248,6 @@ if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disc
 })();
 </script>
 <script>
-(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="家計簿（デモ）";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="家計簿（デモ）"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/csv-format.js","./lib/csv-format-ui.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"]){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=20261227-COMPACTHEADER1";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});}await window.KakeiboApp.start();const ai=document.getElementById("csvFormatAi");if(ai){ai.disabled=true;ai.textContent="デモではAIを利用しません";}document.getElementById("demoResetButton").onclick=()=>{if(confirm("入力したデモデータを初期状態に戻しますか？"))location.reload();};})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
+(async function(){window.KAKEIBO_PERSONAL_MODE=true;window.KAKEIBO_TEST_MODE=false;document.documentElement.classList.add("personal-ledger");document.title="家計簿（デモ）";document.querySelectorAll("h1").forEach(e=>{if(e.textContent.includes("うーにゃち家計"))e.textContent="家計簿（デモ）"});for(const id of ["authGate","logoutButton","personalLedgerLink","environmentLink"])document.getElementById(id)?.classList.add("hidden");document.getElementById("appShell").classList.remove("hidden");const banner=document.getElementById("testModeBanner");banner.textContent="ポートフォリオ用デモ｜架空データ・変更は再読み込みでリセット";banner.classList.remove("hidden");for(const src of ["./portfolio-db.js","./lib/core.js","./lib/settlement.js","./lib/split.js","./lib/card-import.js","./lib/csv-format.js","./lib/csv-format-ui.js","./lib/category-view.js","./lib/offline.js","./lib/recurring.js","./lib/move-expense.js","./split-editor.js","./recurring-settings.js","./move-expense-dialogs.js","./app.js","./lib/personal-business.js","./personal-finance.js"]){await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=src+"?v=20261228-ANYMONTHINCOME1";s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});}await window.KakeiboApp.start();const ai=document.getElementById("csvFormatAi");if(ai){ai.disabled=true;ai.textContent="デモではAIを利用しません";}document.getElementById("demoResetButton").onclick=()=>{if(confirm("入力したデモデータを初期状態に戻しますか？"))location.reload();};})().catch(e=>{console.error(e);alert("デモの起動に失敗しました。")});</script>
 </body>
 </html>
