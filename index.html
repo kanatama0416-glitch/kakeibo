@@ -75,6 +75,11 @@
     .personal-ledger .pf-tabs button{background:transparent;border:0;border-radius:12px;color:#78518f;font-weight:700;font-size:12px;min-height:44px;padding:7px 2px}
     .personal-ledger .pf-tabs button[aria-pressed="true"]{background:#78518f;color:white}
     .personal-ledger #personalIncomeAnalysis,.personal-ledger #personalRecurringLedger{margin:12px 0 18px;min-width:0}
+    .personal-ledger .personal-fixed-details>summary{cursor:pointer;box-sizing:border-box;list-style:none;margin:0;min-height:48px}
+    .personal-ledger .personal-fixed-details>summary::-webkit-details-marker{display:none}
+    .personal-ledger .personal-fixed-details[open]>summary{margin-bottom:8px}
+    .personal-ledger .personal-fixed-details[open]>summary .personal-fixed-chevron{transform:rotate(180deg)}
+    .personal-ledger .personal-fixed-details>summary:focus-visible{outline:2px solid #78518f;outline-offset:2px}
     .personal-ledger .pf-cash-card{border:1px solid #e8dfec;background:#fff;border-radius:16px;padding:13px;margin-bottom:10px}
     .personal-ledger .pf-cash-card .pf-toolbar{margin:0 0 8px}
     .personal-ledger .pf-cash-card .pf-row{margin:6px 0}
@@ -385,7 +390,7 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
 .personal-simple-type[data-personal-type="活動経費"]{color:#75518b;background:#efe5f5}
 .personal-simple-type[data-personal-type="事業経費"]{color:#426b58;background:#e9f2ec}
 </style>
-  <link rel="stylesheet" href="./personal-ui.css?v=20261228-ANYMONTHINCOME1">
+  <link rel="stylesheet" href="./personal-ui.css?v=20261228-FIXEDCOLLAPSE1">
 </head>
 <body>
   <section id="authGate" class="auth-gate">
@@ -1245,6 +1250,6 @@ const attachFinance=()=>{
 if(!attachFinance()){const o=new MutationObserver(()=>{if(attachFinance())o.disconnect();});o.observe(document.querySelector('[data-screen="money"]'),{childList:true});}
 })();
 </script>
-  <script src="./boot.js?v=20261228-ANYMONTHINCOME1"></script>
+  <script src="./boot.js?v=20261228-FIXEDCOLLAPSE1"></script>
 </body>
 </html>

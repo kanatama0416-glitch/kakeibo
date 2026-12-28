@@ -118,12 +118,14 @@
       var items = templates();
       var total = items.filter(function(t){ return t.active; }).reduce(function(a,t){ return a + Number(t.amount || 0); },0);
       var disabled = offline ? ' disabled' : '';
-      summaryEl.innerHTML = '<div class="pf-cash-card"><div class="pf-toolbar"><h3>毎月の固定費</h3><button class="soft-button" type="button" data-add-fixed data-online-only'+disabled+'>＋ 追加</button></div>' +
-        '<div class="pf-stat"><span>月額合計</span><strong>'+yen(total)+'</strong></div>' +
+      var previous = summaryEl.querySelector("details");
+      var open = previous && previous.open ? " open" : "";
+      summaryEl.innerHTML = '<details class="personal-fixed-details"'+open+'><summary class="pf-row"><span><strong>毎月の固定費</strong></span><b>'+yen(total)+'</b><span class="personal-fixed-chevron" aria-hidden="true">⌄</span></summary>' +
+        '<div class="pf-cash-card"><div class="pf-toolbar"><h3>内訳</h3><button class="soft-button" type="button" data-add-fixed data-online-only'+disabled+'>＋ 追加</button></div>' +
         (items.length ? items.map(function(t){
           var status = statusLabel(t);
           return '<button class="pf-row" type="button" data-edit-fixed="'+Number(t.id)+'" data-online-only'+disabled+'><span><strong>'+escapeHtml(t.name)+'</strong><small>'+escapeHtml(dayLabel(t.day_of_month)+(status?" ・ "+status:""))+'</small></span><b>'+yen(t.amount)+'</b><span aria-hidden="true">›</span></button>';
-        }).join("") : '<p class="pf-note">家賃など、毎月自動登録する支出を追加できます。</p>')+'</div>';
+        }).join("") : '<p class="pf-note">家賃など、毎月自動登録する支出を追加できます。</p>')+'</div></details>';
     }
 
     function fillCategoryOptions(selected) {
