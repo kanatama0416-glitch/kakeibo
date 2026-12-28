@@ -67,6 +67,25 @@
     return earliest;
   }
 
+  // Keep the usual continuous month range. For very distant personal income dates,
+  // retain current/recent months and every recorded month rather than truncating the selector.
+  function selectableMonthKeys(start, end) {
+    var keys=[], key=start, guard=0;
+    if (personalMode && end>addMonths(start,119)) {
+      var recent=addMonths(defaultMonthKey(),-117);
+      key=start>recent?start:recent;
+      var recentEnd=addMonths(defaultMonthKey(),1);
+      while(key<=end && key<=recentEnd && guard++<120){keys.push(key);key=addMonths(key,1);}
+      keys.push(start,end,state.currentMonth,state.analysisStartMonth,state.analysisEndMonth);
+      var transactions=state.data&&state.data.transactions||[];
+      transactions.forEach(function(tx){keys.push(monthKeyFromDate(tx.date));});
+      if(window.KakeiboPersonalFinance&&window.KakeiboPersonalFinance.incomeMonths)keys=keys.concat(window.KakeiboPersonalFinance.incomeMonths());
+      return Array.from(new Set(keys.filter(function(m){return m&&m>=start&&m<=end;}))).sort();
+    }
+    while(key<=end&&guard++<120){keys.push(key);key=addMonths(key,1);}
+    return keys;
+  }
+
   var state = {
     data: null,
     filter: "all",
@@ -2208,17 +2227,9 @@
   }
 
   function analysisRangeOptions() {
-    var options = [];
-    var key = earliestAvailableMonth();
-    var end = maxSelectableMonth();
-    var guard = 0;
-
-    while (key <= end && guard < 120) {
-      options.push('<option value="' + key + '">' + fullMonthLabel(key) + (personalMode && key > actualMonthKey() ? "（予定）" : "") + '</option>');
-      key = addMonths(key, 1);
-      guard += 1;
-    }
-    return options.join("");
+    return selectableMonthKeys(earliestAvailableMonth(),maxSelectableMonth()).map(function(key){
+      return '<option value="' + key + '">' + fullMonthLabel(key) + (personalMode && key > actualMonthKey() ? "（予定）" : "") + '</option>';
+    }).join("");
   }
 
   function syncAnalysisRangeControls() {
@@ -2239,6 +2250,7 @@
   function analysisMonths() {
     ensureAnalysisRange();
 
+    if(personalMode&&state.analysisEndMonth>addMonths(state.analysisStartMonth,119))return selectableMonthKeys(state.analysisStartMonth,state.analysisEndMonth);
     var months = [];
     var cursor = state.analysisStartMonth;
     var guard = 0;
@@ -3518,16 +3530,10 @@
 
     var startMonth = earliestAvailableMonth();
     var endMonth = maxSelectableMonth();
-    var options = [];
-    var key = startMonth;
-    var guard = 0;
-
-    while (key <= endMonth && guard < 120) {
-      options.push('<option value="' + key + '">' +
-        (personalMode ? key.replace("-", "/") + (key > actualMonthKey() ? "（予定）" : "") : fullMonthLabel(key) + "分") + "</option>");
-      key = addMonths(key, 1);
-      guard += 1;
-    }
+    var options = selectableMonthKeys(startMonth,endMonth).map(function(key){
+      return '<option value="' + key + '">' +
+        (personalMode ? key.replace("-", "/") + (key > actualMonthKey() ? "（予定）" : "") : fullMonthLabel(key) + "分") + "</option>";
+    });
 
     select.innerHTML = options.join("");
     if (state.currentMonth < startMonth || state.currentMonth > endMonth) {

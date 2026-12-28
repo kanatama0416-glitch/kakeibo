@@ -430,7 +430,9 @@ html.personal-ledger #personalFinanceHomeCash button.pf-cash-value:focus-visible
 html.personal-ledger #personalIncomeLedger {width:min(480px,calc(100% - 24px));max-width:calc(100% - 24px);color:var(--text);}
 html.personal-ledger #personalIncomeLedger .pf-income-detail {display:flex; flex-direction:column; max-height:min(85dvh,760px); padding:0; overflow:hidden;}
 html.personal-ledger #personalIncomeLedger .dialog-head {padding:14px 16px; border-bottom:1px solid var(--line); flex:none; position:relative;}
-html.personal-ledger #personalIncomeLedger .pf-income-total {display:grid; gap:4px; background:#f3effa; margin:14px 16px 0; border-radius:13px; padding:14px 16px; flex:none;}
+html.personal-ledger #personalIncomeLedger .pf-income-month {display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px 0; flex:none; font-size:14px; color:var(--muted);}
+html.personal-ledger #personalIncomeLedger .pf-income-month input {width:auto; max-width:70%; min-width:0; min-height:40px; margin:0; padding:7px 10px; font-size:16px; color:var(--text); border:1px solid var(--line); border-radius:8px; background:#fff;}
+html.personal-ledger #personalIncomeLedger .pf-income-total {display:grid; gap:4px; background:#f3effa; margin:12px 16px 0; border-radius:13px; padding:14px 16px; flex:none;}
 html.personal-ledger #personalIncomeLedger .pf-income-total span {color:var(--muted);font-size:13px;}
 html.personal-ledger #personalIncomeLedger .pf-income-total strong {font-size:30px;line-height:1.15;font-variant-numeric:tabular-nums;color:var(--text);}
 html.personal-ledger #personalIncomeLedger .pf-income-breakdown {padding:4px 16px 8px; flex:none;}
