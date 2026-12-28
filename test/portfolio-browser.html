@@ -133,8 +133,8 @@
  click('.nav-item[data-go="home"]');await delay();
  assert($("#personalFinanceHomeCash").getBoundingClientRect().height>0&&$(".demo-home-add").getBoundingClientRect().height>=48,"home summary and primary action visible without opening a guide");
  click('.demo-guide [data-personal-go="analysis"]');assert($('[data-screen="analysis"]').classList.contains("active"),"home analysis shortcut works");
- click('.nav-item[data-go="home"]');click('.demo-guide [data-personal-go="money"]');await until(()=>$(".demo-activity-flow")&&$('[data-screen="money"]').classList.contains("active"),"home activity shortcut and guide");
- assert($(".demo-activity-flow").querySelectorAll("li").length===4&&$(".demo-activity-flow").getBoundingClientRect().height>0,"four-step activity guide visible");
+ click('.nav-item[data-go="home"]');click('.demo-guide [data-personal-go="money"]');await until(()=>$('[data-screen="money"]').classList.contains("active")&&$('#personalFinance [data-pf-action="pickActivity"]'),"home activity shortcut");
+ assert($('#personalFinance [data-pf-action="pickActivity"]').getBoundingClientRect().height>0,"current activity registration control visible");
  click('.nav-item[data-go="home"]');await delay();click('.demo-guide [data-personal-open="manualExpenseDialog"]');
  await until(()=>$("#manualExpenseDialog").open,"manual dialog");
  assert(W().getComputedStyle($("#manualExpenseSplit")).display==="none","split hidden");
