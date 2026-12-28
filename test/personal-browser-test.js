@@ -101,7 +101,7 @@ try{
  const advance=window.fixtureRecords.find(r=>r.kind==="income"&&r.payload.type==="advance");
  assert(advance&&advance.payload.cashAmount===13000&&advance.payload.withholding===0&&!advance.payload.grossUnknown,"standalone advance record saved");
  assert($("#personalIncomeLedger").innerText.includes("立替金")&&$("#personalIncomeLedger .pf-income-total strong").textContent==="¥323,000","advance listed within income deposits");
- function cashValues(){const values=Object.fromEntries([...$("#personalFinanceHomeCash").querySelectorAll(".pf-cash-value")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));values["収支差額"]=$("#personalFinanceHomeCash .pf-home-cash-hero strong").textContent.replace(/^\+/,"");return values;}
+ function cashValues(){const values=Object.fromEntries([...$("#personalFinanceHomeCash").querySelectorAll(".pf-cash-value")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));values[$("#personalFinanceHomeCash .pf-home-cash-hero span").textContent]=$("#personalFinanceHomeCash .pf-home-cash-hero strong").textContent.replace(/^\+/,"");return values;}
  assert($("#personalIncomeAnalysis").hidden&&$("#personalIncomeAnalysis").innerHTML==="","single-month analysis does not duplicate home summary");
  assert(cashValues()["収入（入金額）"]==="¥323,000"&&!("立替金・精算入金" in cashValues())&&cashValues()["収支差額"]==="¥246,000","advance is included once in displayed income and difference");
  click('#personalIncomeLedger [data-id="'+advance.id+'"]');assert($("#iType").value==="advance","advance classification persists on edit");set("iCash",14000);await save("edit advance");
