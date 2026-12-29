@@ -435,6 +435,14 @@
     }
   }
 
+  async function savePersonalExpense(id, tx, payload, requestId, expectedUpdatedAt) {
+    if(!personal||!hasPersonalUnlock())throw new Error("個人用家計簿の再認証が必要です。");
+    var result=await client.rpc("personal_save_expense",{p_id:id||null,p_entry:tx,p_finance:payload,p_request_id:requestId||null,p_expected_updated_at:expectedUpdatedAt||null});
+    if(result.error)throw result.error;
+    if(!result.data||!result.data.id||!result.data.finance)throw new Error("保存結果を確認できません。");
+    return result.data;
+  }
+
   async function deleteTransaction(id) {
     var result = await ledgerTable("transactions")
       .delete()
@@ -902,6 +910,7 @@
     getInitialData: getInitialData,
     getAuditLogs: getAuditLogs,
     updateTransaction: updateTransaction,
+    savePersonalExpense: savePersonalExpense,
     deleteTransaction: deleteTransaction,
     addManualTransaction: addManualTransaction,
     importCsvTransactions: importCsvTransactions,

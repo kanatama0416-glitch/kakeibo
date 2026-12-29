@@ -63,6 +63,13 @@ try{
  set("p0tax","business");set("p0account","消耗品費");set("p0percent",50);set("p0memo","半分は業務用途");
  await save("business expense");
  assert(record("tx:2").payload.parts[0].percent===50,"business expense allocation stored");
+ const homePurpose=Object.fromEntries([...document.querySelectorAll("#personalFinanceHomeNet .pf-stat")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));
+ assert(homePurpose["活動経費"]==="¥50,000"&&homePurpose["事業経費"]==="¥12,000"&&homePurpose["生活費"]==="¥15,000"&&homePurpose["立替金"]==="¥0","home uses saved purpose, not tax allocation or reimbursement");
+ assert(window.KakeiboPersonalFinance.expenseTypeLabel(window.fixtureTransactions[0])==="活動経費・生活費","ledger label uses the same split");
+ assert(window.KakeiboPersonalFinance.expenseBreakdown(window.fixtureTransactions[1]).business===12000,"analysis source uses actual business allocation");
+ tab("business");set("pfBusinessMonth","2026-12");
+ assert($("#personalFinance .pf-lead strong").textContent==="¥12,000","business management matches home and analysis");
+
  tab("income");set("pfCalendar","2026");action("income");
  set("iTitle","TEST 報酬");set("iType","business");set("iAccrual","2026-12-01");set("iDate","2026-12-05");set("iAmount",300000);set("iWithholding",10000);
  await save("income");

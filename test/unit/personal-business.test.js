@@ -168,3 +168,15 @@ test("activity expense and advance income auto-classifies and settles on receipt
  assert.equal(C.incomeType({title:"活動経費",type:"business"}),"advance");
  assert.equal(C.incomeType({title:"報酬",type:"business"}),"business");
 });
+
+test("expense purpose keeps activity, business, private and advance mutually exclusive",()=>{
+ const insurance=t(1,"2026-11-26",15240), ai=t(2,"2026-11-01",3000), advance=t(3,"2026-11-07",5890);
+ assert.deepEqual(C.expenseBreakdown(insurance,{parts:[part("a",15240,{purpose:"activity",expected:15240,activity:"review",tax:"review"})]}),{activity:15240,business:0,private:0,advance:0});
+ assert.deepEqual(C.expenseBreakdown(ai,{parts:[part("b",3000,{purpose:"business",tax:"business"})]}),{activity:0,business:3000,private:0,advance:0});
+ assert.deepEqual(C.expenseBreakdown(advance,{parts:[part("c",5890,{purpose:"advance",activity:"advance",tax:"advance",expected:5890})]}),{activity:0,business:0,private:0,advance:5890});
+ assert.deepEqual(C.expenseBreakdown(t(4,"2026-12-01",10000),{parts:[part("d",3000,{purpose:"activity",activity:"review",expected:1000}),part("e",7000,{purpose:"business",tax:"business",percent:50})]}),{activity:3000,business:7000,private:0,advance:0});
+ assert.deepEqual(C.expenseBreakdown(t(5,"2026-12-01",-500),{parts:[part("f",-500,{purpose:"business",tax:"business"})]}),{activity:0,business:-500,private:0,advance:0});
+ assert.deepEqual(C.expenseBreakdown(t(6,"2026-12-01",1000),{}),{activity:0,business:0,private:1000,advance:0});
+ assert.deepEqual(C.expenseBreakdown(t(7,"2026-12-01",1000),{parts:[part("g",1000,{activity:"advance",tax:"advance",activityCategory:"交通費",expected:1000})]}),{activity:1000,business:0,private:0,advance:0});
+ assert.equal(C.expenseBreakdown(t(8,"2026-12-01",1000),{parts:[part("h",900)]}),null);
+});

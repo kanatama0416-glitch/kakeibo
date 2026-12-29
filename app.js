@@ -2381,31 +2381,31 @@
     empty.classList.add("hidden");
   }
 
+  var personalAnalysisKinds={activity:"活動経費",fixed:"事業経費",variable:"生活費",advance:"立替金"};
+  var personalAnalysisKeys={activity:"activity",fixed:"business",variable:"private",advance:"advance"};
   function personalAnalysisTransactions(filter) {
     if(filter==="all")return state.data.transactions;
     return state.data.transactions.flatMap(function(t){
-      var amount=Number(t.amount||0), api=window.KakeiboPersonalFinance;
-      var business=api?api.analysisBusinessAmount(t):0;
-      var value=filter==="fixed"?business:amount-business;
+      var api=window.KakeiboPersonalFinance, totals=api&&api.expenseBreakdown(t);
+      var value=totals?Number(totals[personalAnalysisKeys[filter]]||0):0;
       return value===0?[]:[Object.assign({},t,{amount:value})];
     });
   }
   function renderPersonalCostAnalysis(months) {
-    var api = window.KakeiboCategoryView;
-    var range = {fixed:0, variable:0};
-    var monthRows = months.map(function (month) {
-      var totals = {fixed:Object.values(categoryTotals(personalAnalysisTransactions("fixed").filter(function(t){return monthKeyFromDate(t.date)===month;}))).reduce(function(a,b){return a+b;},0),variable:Object.values(categoryTotals(personalAnalysisTransactions("variable").filter(function(t){return monthKeyFromDate(t.date)===month;}))).reduce(function(a,b){return a+b;},0)};
-      range.fixed += totals.fixed;
-      range.variable += totals.variable;
-      return '<div class="personal-cost-month"><span>' + escapeHtml(fullMonthLabel(month)) + '</span><strong>' + yen(totals.fixed) + '</strong><strong>' + yen(totals.variable) + '</strong></div>';
+    var keys=Object.keys(personalAnalysisKinds), range={activity:0,fixed:0,variable:0,advance:0};
+    var monthRows=months.map(function(month){
+      var totals={};
+      keys.forEach(function(k){
+        totals[k]=Object.values(categoryTotals(personalAnalysisTransactions(k).filter(function(t){return monthKeyFromDate(t.date)===month;}))).reduce(function(a,b){return a+b;},0);
+        range[k]+=totals[k];
+      });
+      return '<div class="personal-cost-month"><span>'+escapeHtml(fullMonthLabel(month))+'</span>'+keys.map(function(k){return '<strong>'+yen(totals[k])+'</strong>';}).join("")+'</div>';
     });
-    document.getElementById("personalAnalysisFixed").textContent = yen(range.fixed);
-    document.getElementById("personalAnalysisVariable").textContent = yen(range.variable);
-    document.getElementById("personalCostMonthly").innerHTML = monthRows.join("");
-    document.getElementById("personalCostFilter").value = state.personalCostFilter;
-    document.querySelectorAll("[data-personal-cost]").forEach(function (button) {
-      button.setAttribute("aria-pressed", String(button.dataset.personalCost === state.personalCostFilter));
-    });
+    var ids={activity:"personalAnalysisActivity",fixed:"personalAnalysisFixed",variable:"personalAnalysisVariable",advance:"personalAnalysisAdvance"};
+    keys.forEach(function(k){document.getElementById(ids[k]).textContent=yen(range[k]);});
+    document.getElementById("personalCostMonthly").innerHTML=monthRows.join("");
+    document.getElementById("personalCostFilter").value=state.personalCostFilter;
+    document.querySelectorAll("[data-personal-cost]").forEach(function(button){button.setAttribute("aria-pressed",String(button.dataset.personalCost===state.personalCostFilter));});
   }
 
   function renderPersonalAnalysisDetails(months, categories, colorMap, rows) {
@@ -2444,7 +2444,7 @@
         '<summary class="personal-category-summary" style="--category-color:' + color + '"><span class="personal-category-dot" aria-hidden="true"></span><strong>' + escapeHtml(category) + '</strong><span class="personal-category-value"><b>' + yen(result.total) + '</b><span class="personal-category-percent">' + (result.total < 0 ? '—' : percent.toFixed(1) + '%') + '</span></span><span class="personal-category-chevron" aria-hidden="true"></span><span class="personal-category-track" aria-hidden="true"><i style="width:' + Math.min(100, percent) + '%;background:' + color + '"></i></span></summary>' +
         '<div class="personal-category-body">' + merchants.map(function (group) {
           var fixed = state.personalCostFilter === "fixed";
-          return '<article class="personal-merchant-card"><span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' + (state.personalCostFilter === "all" ? "支出" : fixed ? "事業経費" : "生活費") + '</span>' +
+          return '<article class="personal-merchant-card"><span class="personal-analysis-cost-label ' + (fixed ? 'is-fixed' : 'is-variable') + '">' + (state.personalCostFilter === "all" ? "支出" : personalAnalysisKinds[state.personalCostFilter]) + '</span>' +
             '<div class="personal-analysis-tx-main"><strong class="personal-analysis-merchant">' + escapeHtml(group.name) + '</strong><strong class="personal-analysis-amount">' + yen(group.total) + '</strong></div>' +
             '<span class="personal-merchant-count">' + group.items.length + '件</span><div class="personal-merchant-items">' +
             group.items.map(function (tx) {
@@ -2546,7 +2546,7 @@
         ? fullMonthLabel(months[0]) + "〜" + fullMonthLabel(months[months.length - 1])
         : (months[0] ? fullMonthLabel(months[0]) : "");
     document.getElementById("analysisRangeTotal").textContent = yen(rangeTotal);
-    if (personalMode) document.getElementById("analysisRangeTotal").nextElementSibling.textContent = state.personalCostFilter === "fixed" ? "表示期間の事業経費合計" : state.personalCostFilter === "variable" ? "表示期間の生活費合計" : "表示期間の支出合計";
+    if (personalMode) document.getElementById("analysisRangeTotal").nextElementSibling.textContent = "表示期間の"+(personalAnalysisKinds[state.personalCostFilter]||"支出")+"合計";
 
     var chart = document.getElementById("monthlyStackedChart");
     chart.style.minWidth = Math.max(100, months.length * 74) + "px";
@@ -3225,7 +3225,7 @@
       '</small></span><strong>' + yen(summary.lateTotal) + '</strong></div>';
   }
 
-  function openTransactionEditor(id, mode) {
+  function openTransactionEditor(id, mode, preferredKind) {
     var tx = state.data.transactions.find(function (x) {
       return Number(x.id) === Number(id);
     });
@@ -3245,7 +3245,7 @@
     renderTransactionSourceMeta(tx);
     document.getElementById("classifyDialog").showModal();
     if (personalMode && window.KakeiboPersonalFinance) {
-      window.KakeiboPersonalFinance.openEditPurpose(tx);
+      window.KakeiboPersonalFinance.openEditPurpose(tx,preferredKind);
       if (window.KakeiboPersonalFinance.openReceiptEditor) window.KakeiboPersonalFinance.openReceiptEditor(id);
     }
   }
@@ -4486,14 +4486,15 @@
       if(personalMode&&(!finance||!finance.prepareEditPurpose))throw new Error("支出区分を読み込めません。再読み込みしてください。");
       var purpose=finance?finance.prepareEditPurpose(tx):null;
       var receipt = finance && finance.prepareReceipt ? await finance.prepareReceipt("classifyReceipt", tx) : null;
-      await window.kakeiboDb.updateTransaction(id, tx, remember);
-      if(purpose){
-        try{await finance.saveEditPurpose(id,purpose);}
-        catch(error){alert("明細の基本情報は保存しましたが、支出区分を保存できませんでした。区分を確認して再度保存してください。\n"+(error.message||error));await reloadData();render();return;}
+      if(personalMode){
+        await window.kakeiboDb.savePersonalExpense(id,tx,Object.assign({},purpose.old,{parts:purpose.parts}),null,purpose.updatedAt);
+        await finance.refresh();
+      } else {
+        await window.kakeiboDb.updateTransaction(id, tx, remember);
       }
       if (receipt) {
         try { await finance.saveReceipt(id, receipt); }
-        catch (error) { alert("明細は保存しましたが、領収書を保存できませんでした。領収書を選び直して再度保存してください。\n" + (error.message || error)); await reloadData(); render(); return; }
+        catch (error) { alert("明細は保存しましたが、領収書を保存できませんでした。領収書を選び直して再度保存してください。\n" + (error.message || error)); await reloadData(); render(); if(personalMode){document.getElementById("classifyDialog").close();openTransactionEditor(id,"edit");} return; }
       }
       await reloadData();
       document.getElementById("classifyDialog").close();
@@ -4579,6 +4580,7 @@
 
   // 保存中の二重送信（素早い2回タップ）で同じ支出が2件登録されるのを防ぐ。
   var manualExpenseSaving = false;
+  var pendingPersonalExpense=null;
 
   // オフライン中に通信が必要な操作を止める（各ボタンの処理より先に判定するため capture で受ける）。
   document.addEventListener("click", blockOfflineAction, true);
@@ -4642,7 +4644,7 @@
       if (personalMode && (!finance || !finance.prepareManualPurpose || !finance.saveManualPurpose)) throw new Error("支出区分を読み込めません。再読み込みしてください。");
       var purpose = finance ? finance.prepareManualPurpose(tx) : null;
       var receipt = finance && finance.prepareReceipt ? await finance.prepareReceipt("manualExpenseReceipt", tx) : null;
-      var savedId = null, receiptError = null, purposeError = null;
+      var savedId = null, receiptError = null;
       // まず端末に「送信待ち」として残し、それから送る。通信が切れていても入力は消えず、
       // 戻ったときに同じ送信IDで送り直す（DB 側で二重登録にならない）。
       var entry = window.KakeiboOffline.createEntry(tx, {
@@ -4651,12 +4653,15 @@
       });
       if (window.KAKEIBO_PERSONAL_MODE === true) {
         if (isOffline()) throw new Error("個人用家計簿の保存には通信が必要です。");
-        var savedRow = await window.kakeiboDb.addManualTransaction(entry.tx, entry.remember, entry.id);
-        savedId = savedRow && savedRow.id;
-        if (purpose) {
-          try { await finance.saveManualPurpose(savedId, purpose); }
-          catch (error) { purposeError = error; }
+        // Retain the same request ID and payload after an uncertain network response.
+        var signature=JSON.stringify([tx,Object.assign({},purpose,{id:null})]);
+        if(!pendingPersonalExpense||pendingPersonalExpense.signature!==signature){
+          pendingPersonalExpense={signature:signature,id:entry.id,payload:{parts:[purpose]}};
         }
+        var savedRow=await window.kakeiboDb.savePersonalExpense(null,tx,pendingPersonalExpense.payload,pendingPersonalExpense.id,null);
+        savedId=savedRow.id;
+        pendingPersonalExpense=null;
+        await finance.refresh();
         if (receipt) {
           try { if (!savedId) throw new Error("明細IDを確認できません。"); await finance.saveReceipt(savedId, receipt); }
           catch (error) { receiptError = error; }
@@ -4665,6 +4670,7 @@
         offlineStore.enqueue(entry);
       }
       document.getElementById("manualExpenseForm").reset();
+      pendingPersonalExpense=null;
       splitEditors.manual.setState({ payer:"me", forWhom:"both", mode:"rate", meAmount:null });
       manualMerchantSelectedValue = "";
       hideManualMerchantSuggestions();
@@ -4673,11 +4679,8 @@
       if (window.KAKEIBO_PERSONAL_MODE === true) {
         try { await reloadData(); render(); }
         catch (error) { console.error(error); alert("支出は保存しましたが、画面の更新に失敗しました。再読み込みしてください。"); }
-        if (purposeError || receiptError) {
-          var problems = [];
-          if (purposeError) problems.push("支出区分：" + (purposeError.message || purposeError));
-          if (receiptError) problems.push("領収書：" + (receiptError.message || receiptError));
-          alert("支出は保存しましたが、一部の情報を保存できませんでした。明細から再設定してください。\n" + problems.join("\n"));
+        if (receiptError) {
+          alert("支出と区分は保存しましたが、領収書を保存できませんでした。明細から再設定してください。\n" + (receiptError.message||receiptError));
           if (savedId) openTransactionEditor(savedId, "edit");
         }
         return;
@@ -4884,6 +4887,7 @@
     state.analysisEndMonth = null;
     state.analysisCategory = null;
     state.personalCostFilter = "all";
+    pendingPersonalExpense=null;
     state.ledgerCategory = null;
     state.ledgerCategoryStart = null;
     state.ledgerCategoryEnd = null;
@@ -4902,7 +4906,7 @@
     pendingCount: pendingCount,
     clearOfflineData: clearOfflineData
   };
-  if(personalMode)window.KakeiboApp.refreshPersonalData=refreshPersonalData;
+  if(personalMode){window.KakeiboApp.refreshPersonalData=refreshPersonalData;window.KakeiboApp.openPersonalExpenseEditor=function(id,kind){openTransactionEditor(id,"edit",kind);};}
 })();
 
 
