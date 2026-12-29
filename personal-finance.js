@@ -73,8 +73,8 @@ function incomeDuplicateCandidates(rows,k,candidate){
    return normalize(v.title)===normalize(candidate.title)||(amount>0&&C.incomeCash(v)===amount&&group(v)===group(candidate))||(group(v)==="advance"&&group(candidate)==="advance"&&activityLike(v)&&activityLike(candidate));
  });
 }
-function cashGrid(a,planned){
- return '<div class="pf-cash-grid">'+cashValue(planned?"収入（予定含む）":"収入（入金額）",a.income+a.reimbursements)+cashValue("支出（利用日）",a.expense)+cashValue(planned?"収支見込み":"収支差額",a.balance,a.balance<0?"is-negative":"is-positive")+'</div>';
+function cashGrid(a,planned,future){
+ return '<div class="pf-cash-grid">'+cashValue(future?"収入（予定）":planned?"収入（予定含む）":"収入（入金額）",a.income+a.reimbursements)+cashValue("支出（利用日）",a.expense)+cashValue(planned?"収支見込み":"収支差額",a.balance,a.balance<0?"is-negative":"is-positive")+'</div>';
 }
 function renderIncomeLedger(){
  var el=incomeLedger, selected=incomeMonth||homeMonth||todayMonth();
@@ -108,7 +108,7 @@ function renderHomeCash(){
  }
  var a=C.cashSummary(txs,records,homeMonth),planned=monthHasPending(homeMonth);
  el.innerHTML='<div class="pf-home-cash-hero '+(a.balance<0?"is-negative":"is-positive")+'"><span>'+(planned?"収支見込み":"収支差額")+'</span><strong>'+e((a.balance>0?"+":"")+yen(a.balance))+'</strong></div>'+
-   '<div class="pf-home-cash-metrics pf-cash-grid">'+cashValue(planned?"収入（予定含む）":"収入（入金額）",a.income+a.reimbursements,"","cash-list")+cashValue("支出（利用日）",a.expense,"","cash-expenses")+'</div>';
+   '<div class="pf-home-cash-metrics pf-cash-grid">'+cashValue(homeMonth>todayMonth()?"収入（予定）":planned?"収入（予定含む）":"収入（入金額）",a.income+a.reimbursements,"","cash-list")+cashValue("支出（利用日）",a.expense,"","cash-expenses")+'</div>';
 }
 function renderIncomeAnalysis(months){
  if(Array.isArray(months))cashMonths=months.slice();
@@ -119,7 +119,7 @@ function renderIncomeAnalysis(months){
  if(!loaded){el.innerHTML='<div class="pf-cash-card">'+heading("月別収支の推移")+empty(error||"収支を読み込み中…")+'</div>';return;}
  var rows=cashMonths.map(function(m){return {month:m,totals:C.cashSummary(txs,records,m)};});
  el.innerHTML='<div class="pf-cash-card">'+heading("月別収支の推移")+
-   rows.map(function(row){return '<div class="pf-cash-month" data-cash-month="'+e(row.month)+'"><h4>'+e(row.month.replace("-","年")+"月")+'</h4>'+cashGrid(row.totals,monthHasPending(row.month))+'</div>';}).join("")+'</div>';
+   rows.map(function(row){return '<div class="pf-cash-month" data-cash-month="'+e(row.month)+'"><h4>'+e(row.month.replace("-","年")+"月")+'</h4>'+cashGrid(row.totals,monthHasPending(row.month),row.month>todayMonth())+'</div>';}).join("")+'</div>';
 }
 async function openCashIncome(k){
  if(navigator.onLine===false){alert("収入の登録・編集はオンラインで利用できます。");return;}
