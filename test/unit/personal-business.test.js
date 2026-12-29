@@ -61,7 +61,7 @@ test("three primary tabs and tax subpages render from isolated ledger fixture",a
   await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:key}})}});
   assert.ok(root.innerHTML.includes(expected),key);if(key==="tax"){assert.match(root.innerHTML,/年間精算額<\/span><strong>¥30,000/);assert.match(root.innerHTML,/年末残高<\/span><strong>¥20,000/);}assert.deepEqual([...root.innerHTML.matchAll(/data-pf-action="tab" data-id="([^"]+)" aria-pressed=/g)].map(m=>m[1]),["activity","business","tax"]);assert.ok(!root.innerHTML.includes("SHARED_SENTINEL"));
  }
- assert.ok(home.innerHTML.includes("50,000"));assert.equal(label.textContent,"事業管理");
+ assert.deepEqual([...home.innerHTML.matchAll(/class="pf-stat"><span>([^<]+)<\/span>/g)].map(m=>m[1]),["活動経費","事業経費","生活費"]);assert.ok(!home.innerHTML.includes("50,000"));assert.equal(window.KakeiboPersonalFinance.expenseBreakdown(t(1,"2026-12-01",50000)).advance,50000);assert.equal(label.textContent,"事業管理");
  await root.events.click({target:{closest:()=>({dataset:{pfAction:"tab",id:"activity"}})}});
  assert.ok(root.innerHTML.includes("活動経費の明細"));
  assert.ok(root.innerHTML.includes("うち毎月の固定請求額")&&root.innerHTML.includes("TEST固定家賃")&&root.innerHTML.includes("60,000"));

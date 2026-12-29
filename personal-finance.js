@@ -119,7 +119,7 @@ function syncHome(){
    var v=expenseBreakdown(t);if(!v){invalid+=n(t.amount);return;}
    keys.forEach(function(k){totals[k]+=v[k];});
  });
- el.innerHTML='<div class="pf-home-lines">'+keys.map(function(k){return stat(C.expenseKinds[k],loaded&&homeMonth?yen(totals[k]):"—");}).join("")+(invalid?stat("要確認",yen(invalid)):"")+'</div>';
+ el.innerHTML='<div class="pf-home-lines">'+keys.filter(function(k){return k!=="advance";}).map(function(k){return stat(C.expenseKinds[k],loaded&&homeMonth?yen(totals[k]):"—");}).join("")+(invalid?stat("要確認",yen(invalid)):"")+'</div>';
 }
 function expenseBreakdown(t){return C.expenseBreakdown(t,p(txRecord(t)));}
 

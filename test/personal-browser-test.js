@@ -64,9 +64,20 @@ try{
  await save("business expense");
  assert(record("tx:2").payload.parts[0].percent===50,"business expense allocation stored");
  const homePurpose=Object.fromEntries([...document.querySelectorAll("#personalFinanceHomeNet .pf-stat")].map(x=>[x.querySelector("span").textContent,x.querySelector("strong").textContent]));
- assert(homePurpose["活動経費"]==="¥50,000"&&homePurpose["事業経費"]==="¥12,000"&&homePurpose["生活費"]==="¥15,000"&&homePurpose["立替金"]==="¥0","home uses saved purpose, not tax allocation or reimbursement");
+ assert(homePurpose["活動経費"]==="¥50,000"&&homePurpose["事業経費"]==="¥12,000"&&homePurpose["生活費"]==="¥15,000"&&Object.keys(homePurpose).length===3&&!("立替金" in homePurpose),"home uses three saved purposes, not tax allocation or reimbursement");
  assert(window.KakeiboPersonalFinance.expenseTypeLabel(window.fixtureTransactions[0])==="活動経費・生活費","ledger label uses the same split");
  assert(window.KakeiboPersonalFinance.expenseBreakdown(window.fixtureTransactions[1]).business===12000,"analysis source uses actual business allocation");
+ // A nonzero advance remains in the ledger and cash total, but never gets a fourth Home card.
+ const advanceFixture={id:4,scope:"mine",status:"confirmed",date:"2026-12-03",merchant_name:"TEST 立替支出",amount:1000,category_name:"日用品"};
+ window.fixtureRecords.push({id:"tx:4",kind:"transaction",transaction_id:4,payload:{parts:[{id:"advance-test",purpose:"advance",tax:"advance",amount:1000,expected:0}]}});
+ window.KakeiboPersonalFinance.setTransactions([...window.fixtureTransactions,advanceFixture],"2026-12");
+ await window.KakeiboPersonalFinance.refresh();
+ assert(window.KakeiboPersonalFinance.expenseBreakdown(advanceFixture).advance===1000,"advance remains classified");
+ assert($("#personalFinanceHomeNet .pf-home-lines").children.length===3&&!$("#personalFinanceHomeNet").innerText.includes("立替金")&&$("#personalFinanceHomeCash .pf-cash-value:nth-child(2)").innerText.includes("78,000"),"nonzero advance hidden only from Home breakdown, included in cash expenses");
+ window.fixtureRecords=window.fixtureRecords.filter(r=>r.id!=="tx:4");
+ window.KakeiboPersonalFinance.setTransactions(window.fixtureTransactions,"2026-12");
+ await window.KakeiboPersonalFinance.refresh();
+
  tab("business");set("pfBusinessMonth","2026-12");
  assert($("#personalFinance .pf-lead strong").textContent==="¥12,000","business management matches home and analysis");
 
