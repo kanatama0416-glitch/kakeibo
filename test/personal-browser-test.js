@@ -246,6 +246,26 @@ try{
  assert($("#personalRecurringLedger [data-add-fixed]").disabled,"fixed expense offline control disabled");
  click("#personalRecurringLedger summary");
  assert(!$("#personalRecurringLedger details").open&&$("#personalRecurringLedger").innerText.includes("71,000")&&!$("#personalRecurringLedger").innerText.includes("毎月27日"),"collapsed fixed expenses show only total");
+ // Tax deduction workflow: existing expense remains a single ledger item.
+ window.fixtureTransactions.push({id:991,scope:"mine",status:"confirmed",date:"2026-12-30",merchant_name:"TEST ふるさと納税",amount:30000});
+ window.KakeiboPersonalFinance.setTransactions(window.fixtureTransactions,"2026-12");
+ await window.KakeiboPersonalFinance.show();tab("tax");set("pfCalendar","2026");
+ expand("カード明細からの寄附候補");action("deductionCandidate");
+ assert($("#tdAmount").value==="30000"&&$("#tdTx").value==="991","donation candidate prefills existing expense");
+ set("tdTitle","TEST市");set("tdAddress","TEST県TEST市");set("tdOrder","TEST-1");set("tdCert","saved");
+ await save("save donation");
+ const donation=window.fixtureRecords.find(r=>r.payload?.deductionKind==="furusato");
+ assert(donation.payload.amount===30000&&donation.payload.tx_id==="991"&&window.fixtureTransactions.filter(t=>t.id===991).length===1,"deduction stored without creating expense");
+ assert(window.KakeiboPersonalFinance.expenseTypeLabel(window.fixtureTransactions.at(-1))==="ふるさと納税","linked donation classified in ledger");
+ assert($("#personalFinance").innerText.includes("¥30,000")&&!$("#personalFinance [data-pf-action='deductionCandidate']"),"annual donation total and no re-import candidate");
+ action("taxPlan");set("tpLimit",35000);await save("save annual donation limit");
+ assert($("#personalFinance").innerText.includes("¥5,000"),"donation limit remaining");
+ set("pfCalendar","2027");assert(!$("#personalFinance [data-pf-action='deduction'][data-id='"+donation.id+"']"),"donation not carried into next year");
+ set("pfCalendar","2026");expand("ふるさと納税の明細");click("#personalFinance [data-id='"+donation.id+"']");
+ assert($("#tdTitle").value==="TEST市"&&$("#tdOrder").value==="TEST-1","deduction can be opened and edited");
+ click("#personalFinanceDialog [data-close]");action("deduction");set("tdKind","medical");set("tdTitle","TEST病院");set("tdDate","2026-12-30");set("tdAmount",10000);set("tdRefund",3000);await save("save medical deduction");
+ assert(window.fixtureRecords.some(r=>r.payload?.deductionKind==="medical"&&r.payload.reimbursement===3000),"medical reimbursement saved");
+ action("deductionExport");assert(window.fixtureDownloads.length>0,"deduction CSV download");
  result.textContent="TEST_PASS "+passed.length+" "+passed.join(" | ");
 }catch(err){result.textContent="TEST_FAIL "+(err.stack||err)+" | "+passed.join(" | ");}
 })();
