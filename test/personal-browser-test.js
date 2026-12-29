@@ -166,7 +166,7 @@ try{
  click('#personalIncomeLedger [data-pf-action="cash-close"]');
  assert(!$("#personalFinanceHomeCash").innerText.includes("収入が未登録のため")&&!$("#personalIncomeAnalysis").innerText.includes("口座残高の増減とは異なります"),"Unnecessary explanatory notes not restored");
 
- tab("business");set("pfBusinessMonth","2026-12");assert($("#personalFinance").innerText.includes("6,000")&&$("#personalFinance").innerText.includes("消耗品費"),"business expense monthly amount and category");expand("毎月の予定");action("recurring");
+ tab("business");set("pfBusinessMonth","2026-12");assert($("#personalFinance").innerText.includes("12,000")&&$("#personalFinance").innerText.includes("消耗品費"),"business expense monthly actual amount and category");expand("毎月の予定");action("recurring");
  set("rType","expense");set("rTitle","TEST 電気");set("rStart","2026-12");set("rAmount",8000);set("rRestTax","private");
  await save("recurring");
  set("pfPlanMonth","2027-01");
