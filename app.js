@@ -3610,6 +3610,10 @@
       rebuildData();
       initMonthSelect();
       render();
+      // Income and settlement records live in a separate table; refresh them too.
+      if (window.KakeiboPersonalFinance && window.KakeiboPersonalFinance.refresh) {
+        await window.KakeiboPersonalFinance.refresh();
+      }
     } catch (error) {
       console.error("個人用家計簿の再取得に失敗しました。", error);
     } finally { personalRefreshPending = false; }
