@@ -180,3 +180,23 @@ test("expense purpose keeps activity, business, private and advance mutually exc
  assert.deepEqual(C.expenseBreakdown(t(7,"2026-12-01",1000),{parts:[part("g",1000,{activity:"advance",tax:"advance",activityCategory:"交通費",expected:1000})]}),{activity:1000,business:0,private:0,advance:0});
  assert.equal(C.expenseBreakdown(t(8,"2026-12-01",1000),{parts:[part("h",900)]}),null);
 });
+
+test("deduction metadata uses donation dates, does not add cash or expense, and excludes linked legacy deductions",()=>{
+ const donation=t(41,"2026-12-30",30000),health=t(42,"2026-11-03",20000),business=t(43,"2026-11-03",30000);
+ const rs=[tx(41,[part("donation",30000,{tax:"other",paidDate:"2027-01-10"})]),tx(42,[part("health",20000,{tax:"social"})]),tx(43,[part("biz",30000,{tax:"business",purpose:"business"})])];
+ assert.equal(C.deductionLinkValid(donation,rs,null,30000),true);
+ assert.equal(C.deductionLinkValid(business,rs,null,30000),false);
+ assert.equal(C.deductionLinkValid(donation,rs,null,29999),false);
+ rs.push({id:"d",kind:"document",payload:{deductionKind:"furusato",date:"2026-12-30",amount:30000,tx_id:"41",filename:"cert.pdf"}},{id:"h",kind:"document",payload:{deductionKind:"health",date:"2026-11-03",amount:20000,tx_id:"42"}},{id:"m",kind:"document",payload:{deductionKind:"medical",date:"2026-11-03",amount:9000,reimbursement:3000}},{id:"plan",kind:"document",payload:{taxPlanYear:2026,limit:35000}});
+ assert.equal(C.deductionLinkValid(donation,rs,null,30000),false);
+ assert.equal(C.deductionLinkValid(donation,rs,"d",30000),true);
+ assert.equal(C.deductionSummary(rs,2026).totals.furusato,30000);
+ assert.equal(C.deductionSummary(rs,2027).totals.furusato,0);
+ assert.equal(C.deductionSummary(rs,2026).verified,1);
+ assert.equal(C.deductionSummary(rs,2026).medicalReimbursement,3000);
+ const xs=C.entries([donation,health,business],rs);
+ assert.equal(C.annual(xs,rs,2026).deductions.social,0);
+ assert.equal(C.annual(xs,rs,2027).deductions.other,0);
+ assert.equal(C.annual(xs,rs,2026).expense,30000);
+ assert.equal(C.cashSummary([donation,health,business],rs,"2026-12").expense,30000);
+});
