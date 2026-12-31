@@ -133,6 +133,11 @@
     .personal-ledger .personal-donut-center strong{font-size:21px;margin:0;line-height:1.2;white-space:nowrap;font-variant-numeric:tabular-nums}
     .personal-ledger .personal-donut-note{font-size:11px;color:var(--muted);margin:0;line-height:1.5}
     .personal-ledger #personalAnalysisDetails .analysis-section-head{margin:16px 2px 8px}
+    .personal-ledger #personalAnalysisDetailsToggle > summary{list-style:none;cursor:pointer;align-items:center;min-height:44px;padding:0 8px}
+    .personal-ledger #personalAnalysisDetailsToggle > summary::-webkit-details-marker{display:none}
+    .personal-ledger #personalAnalysisDetailsToggle > summary::after{content:"";width:9px;height:9px;border-right:2px solid #9874a5;border-bottom:2px solid #9874a5;transform:translateY(-2px) rotate(45deg);margin-right:5px;flex:none}
+    .personal-ledger #personalAnalysisDetailsToggle[open] > summary::after{transform:translateY(2px) rotate(225deg)}
+    .personal-ledger #personalAnalysisDetailsToggle > summary:focus-visible{outline:2px solid #9874a5;outline-offset:2px;border-radius:8px}
     .personal-ledger #personalAnalysisDetails .personal-details-tabs{display:none}
     .personal-ledger #personalAnalysisDetailsList{gap:0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
     .personal-ledger #personalAnalysisDetailsList .personal-category-accordion{background:#fff;border:0;border-bottom:1px solid var(--line);border-radius:0}
@@ -690,18 +695,19 @@ html.personal-ledger .transaction-row.personal-simple-tx{display:grid;grid-templ
         </article>
         <section id="personalIncomeAnalysis" class="personal-cost-only" aria-label="月別収支の推移" hidden></section>
         <section id="personalAnalysisDetails" class="personal-cost-only" aria-label="選択した費目の明細">
-          <div class="analysis-section-head">
-            <div><h3 id="personalAnalysisDetailsTitle" class="section-title">費目の明細</h3><p id="personalAnalysisDetailsSummary" hidden style="display:none!important"></p></div>
-          </div>
-          <div class="personal-cost-segments personal-details-tabs" role="group" aria-label="費目別内訳の支出区分">
-            <button type="button" data-personal-cost="all" aria-pressed="true" aria-controls="personalAnalysisDetailsList">すべて</button>
-            <button type="button" data-personal-cost="activity" aria-pressed="false" aria-controls="personalAnalysisDetailsList">活動経費</button>
-            <button type="button" data-personal-cost="fixed" aria-pressed="false" aria-controls="personalAnalysisDetailsList">事業経費</button>
-            <button type="button" data-personal-cost="variable" aria-pressed="false" aria-controls="personalAnalysisDetailsList">生活費</button>
-            <button type="button" data-personal-cost="advance" aria-pressed="false" aria-controls="personalAnalysisDetailsList">立替金</button>
-          </div>
-          <div id="personalAnalysisDetailsList" class="ledger-category-list"></div>
-          <p id="personalAnalysisDetailsEmpty" class="chart-card chart-empty hidden">該当する明細はありません。</p>
+          <details id="personalAnalysisDetailsToggle">
+            <summary class="analysis-section-head"><h3 id="personalAnalysisDetailsTitle" class="section-title">費目別の内訳</h3></summary>
+            <p id="personalAnalysisDetailsSummary" hidden style="display:none!important"></p>
+            <div class="personal-cost-segments personal-details-tabs" role="group" aria-label="費目別内訳の支出区分">
+              <button type="button" data-personal-cost="all" aria-pressed="true" aria-controls="personalAnalysisDetailsList">すべて</button>
+              <button type="button" data-personal-cost="activity" aria-pressed="false" aria-controls="personalAnalysisDetailsList">活動経費</button>
+              <button type="button" data-personal-cost="fixed" aria-pressed="false" aria-controls="personalAnalysisDetailsList">事業経費</button>
+              <button type="button" data-personal-cost="variable" aria-pressed="false" aria-controls="personalAnalysisDetailsList">生活費</button>
+              <button type="button" data-personal-cost="advance" aria-pressed="false" aria-controls="personalAnalysisDetailsList">立替金</button>
+            </div>
+            <div id="personalAnalysisDetailsList" class="ledger-category-list"></div>
+            <p id="personalAnalysisDetailsEmpty" class="chart-card chart-empty hidden">該当する明細はありません。</p>
+          </details>
         </section>
       </section>
 
